@@ -46,3 +46,7 @@ Changes made offline are kept on the device and merged automatically ([TinyBase]
 - TanStack [Router](https://tanstack.com/router/) and [Form](https://tanstack.com/form/)
 - [Tinybase](https://tinybase.org/)
 - [MUI](https://mui.com/) and [Tailwind CSS](https://tailwindcss.com)
+
+## Relay Server
+
+The [relay server](https://peerpocket-relay.th1nkk1d.xyz) runs on Node in [Termux](https://termux.dev) on my old Pixel 7a, which now serves as my home lab. `bun run build` bundles it into a single `server/dist/server.js` with no dependencies to install. Its service definition lives in [termux-sv](https://github.com/Th1nkK1D/termux-sv/blob/main/peerpocket/run).
