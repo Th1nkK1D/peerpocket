@@ -2,7 +2,6 @@ import { StartClient } from '@tanstack/react-start/client';
 import { StrictMode, startTransition } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 
-import { initializeE2E } from '../../tests/mocks/playwright';
 import './hooks/install-prompt';
 import {
 	activeUserStoreId,
@@ -16,7 +15,8 @@ window.addEventListener('vite:preloadError', (event) => {
 });
 
 async function bootstrap() {
-	if ('__PEERPOCKET_E2E__' in window) {
+	if (import.meta.env.DEV && '__PEERPOCKET_E2E__' in window) {
+		const { initializeE2E } = await import('../../tests/mocks/playwright');
 		await initializeE2E();
 	}
 

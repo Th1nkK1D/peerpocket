@@ -34,13 +34,8 @@ const HEARTBEAT_TIMEOUT_MS = 70_000;
 const STALE_HIDDEN_MS = 30_000;
 
 function isE2EAndRelayDisabled(): boolean {
-	try {
-		const config = (window as any).__PEERPOCKET_E2E__;
-		if (config?.seed && config.seed.enableRelay !== true) {
-			return true;
-		}
-	} catch {}
-	return false;
+	const seed = import.meta.env.DEV && window.__PEERPOCKET_E2E__?.seed;
+	return !!seed && seed.enableRelay !== true;
 }
 
 export async function createSyncStore<
@@ -60,10 +55,9 @@ export async function createSyncStore<
 
 	const channel = await createGroupChannel(id);
 
-	if ((window as any).__PEERPOCKET_E2E__) {
-		const w = window as any;
-		w.__PEERPOCKET_E2E_STORES__ = w.__PEERPOCKET_E2E_STORES__ ?? {};
-		w.__PEERPOCKET_E2E_STORES__[id] = store;
+	if (import.meta.env.DEV && window.__PEERPOCKET_E2E__) {
+		window.__PEERPOCKET_E2E_STORES__ ??= {};
+		window.__PEERPOCKET_E2E_STORES__[id] = store;
 	}
 
 	const { useTable, useValues } = UiReact as UiReact.WithSchemas<

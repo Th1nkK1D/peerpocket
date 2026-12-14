@@ -5,7 +5,6 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { type IDetectedBarcode, Scanner } from '@yudiel/react-qr-scanner';
 import { useEffect, useRef, useState } from 'react';
 
-import { getE2EConfig } from '../../../../tests/mocks/playwright';
 import { InviteLinkDialog } from '../../components/group/invite-link-dialog';
 import { AuthenticatedLayout } from '../../components/layout/authenticated-layout';
 import { FabsContainer } from '../../components/ui/fabs-container';
@@ -26,7 +25,9 @@ function RouteComponent() {
 	const [cameraError, setCameraError] = useState<string | null>(null);
 	const [scanError, setScanError] = useState<string | null>(null);
 	const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
-	const e2eScan = getE2EConfig()?.scan;
+	const e2eScan = import.meta.env.DEV
+		? window.__PEERPOCKET_E2E__?.scan
+		: undefined;
 
 	function joinInvite(invite: GroupInvite) {
 		hasMatchedScan.current = true;
