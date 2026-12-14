@@ -91,7 +91,7 @@ const theme = createTheme({
 	},
 });
 
-const SITE_URL = 'https://peerpocket.app';
+const SITE_URL = 'https://peerpocket.th1nkk1d.xyz';
 const OG_IMAGE = `${SITE_URL}/og.png`;
 const TITLE = 'PeerPocket - Your peer-to-peer expense tracker';
 const DESCRIPTION =

@@ -6,9 +6,9 @@
 
 Your (PWA) Peer-to-peer expense tracker
 
-</div>
+**[Open PeerPocket →](https://peerpocket.th1nkk1d.xyz)**
 
-> **PeerPocket is in early development**, we might ship a new version which is not compatible with your existing data. Please understand that you might lose your data anytime.
+</div>
 
 ## How does it work?
 
