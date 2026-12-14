@@ -14,7 +14,7 @@ test('creates a group, shows share controls, and navigates from the share step',
 	await expect(page.getByText('Your group has been created!')).toBeVisible();
 	await expect(page.getByLabel('Copy link')).toBeVisible();
 	const sharedLink = page.getByRole('textbox');
-	await expect(sharedLink).toHaveValue(/\/groups\/join\?id=/);
+	await expect(sharedLink).toHaveValue(/\/groups\/join#id=/);
 
 	await page.getByLabel('Copy link').click();
 	await expect

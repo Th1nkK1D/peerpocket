@@ -10,6 +10,8 @@ import {
 import { QRCodeCanvas } from 'qrcode.react';
 import { useMemo, useState } from 'react';
 
+import { createInviteLink } from '../../utils/group-link';
+
 interface GroupSharingProps {
 	id: string;
 	name: string;
@@ -19,14 +21,7 @@ interface GroupSharingProps {
 export function GroupSharing({ id, name, label }: GroupSharingProps) {
 	const [isCopied, setIsCopied] = useState(false);
 
-	const sharedLink = useMemo(
-		() =>
-			`${window.location.origin}/groups/join?${new URLSearchParams({
-				id,
-				name,
-			}).toString()}`,
-		[id, name],
-	);
+	const sharedLink = useMemo(() => createInviteLink({ id, name }), [id, name]);
 
 	function copyLinkToClipboard() {
 		navigator.clipboard.writeText(sharedLink);

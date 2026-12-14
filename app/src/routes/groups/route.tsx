@@ -16,6 +16,7 @@ export const Route = createFileRoute('/groups')({
 					path: location.pathname,
 					params: location.search,
 				},
+				hash: location.hash,
 			});
 		}
 

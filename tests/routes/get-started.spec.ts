@@ -68,7 +68,7 @@ test('shows the install button when the browser offers a prompt', async ({
 	page,
 }) => {
 	await installAppMocks(page);
-	await page.goto('/groups/join?id=g1&name=Trip');
+	await page.goto('/groups/join#id=g1&name=Trip');
 
 	const nudge = page.getByTestId('install-nudge');
 	await expect(nudge).toContainText("invitation won't carry over");
@@ -95,7 +95,7 @@ test.describe('in an Android in-app browser', () => {
 
 	test('copies the current link', async ({ page }) => {
 		await installAppMocks(page);
-		await page.goto('/groups/join?id=g1&name=Trip');
+		await page.goto('/groups/join#id=g1&name=Trip');
 
 		const nudge = page.getByTestId('install-nudge');
 		await expect(nudge).toContainText('open this page in Chrome');
@@ -153,16 +153,32 @@ test('redirects away from the get started route when there is an active user', a
 test('keeps the invite when an active user opens a get started invite link', async ({
 	page,
 }) => {
-	const params = encodeURIComponent(
-		JSON.stringify({ id: 'group-party', name: 'Party' }),
-	);
 	await gotoSeededRoute(
 		page,
-		`/get-started?path=/groups/join&params=${params}`,
+		'/get-started?path=/groups/join#id=group-party&name=Party',
 		buildFullGroupSeed(),
 	);
 
-	await expect(page).toHaveURL(/\/groups\/join\?id=group-party&name=Party$/);
+	await expect(page).toHaveURL(/\/groups\/join#id=group-party&name=Party$/);
+});
+
+test('signs up from an invite link and lands on the invite', async ({
+	page,
+}) => {
+	await installAppMocks(page);
+	await page.goto(
+		`/groups/join#${new URLSearchParams({ id: 'g1', name: 'Tom & Jerry ทริป 100%' })}`,
+	);
+	await expect(page).toHaveURL(/\/get-started\?path=/);
+
+	await page.getByLabel("What's your name?").fill(baseUser.name);
+	await page.getByRole('button', { name: 'Get started' }).click();
+	await page.getByRole('button', { name: 'Skip' }).click();
+
+	await expect(page.getByText("You've been invited to")).toBeVisible();
+	await expect(
+		page.getByRole('heading', { name: 'Tom & Jerry ทริป 100%' }),
+	).toBeVisible();
 });
 
 test('ignores a get started redirect path outside the groups routes', async ({

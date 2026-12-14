@@ -7,7 +7,7 @@ import {
 	mockScan,
 } from '../../mocks/playwright';
 
-const joinUrl = /\/groups\/join\?id=group-party&name=Party$/;
+const joinUrl = /\/groups\/join#id=group-party&name=Party$/;
 
 async function gotoScanner(page: Page) {
 	await mockScan(page, {});
@@ -43,7 +43,7 @@ test('shows an error for invalid QR codes', async ({ page }) => {
 test('redirects for valid group links', async ({ page }) => {
 	await mockScan(page, {
 		detectedCodes: [
-			'http://127.0.0.1:8000/groups/join?id=group-party&name=Party',
+			'http://127.0.0.1:8000/groups/join#id=group-party&name=Party',
 		],
 	});
 	await gotoSeededRoute(page, '/groups/scan', { user: baseUser });
@@ -56,7 +56,7 @@ test('joins a group from a pasted invite link', async ({ page }) => {
 
 	await page.evaluate(() =>
 		navigator.clipboard.writeText(
-			`${window.location.origin}/groups/join?id=group-party&name=Party`,
+			`${window.location.origin}/groups/join#id=group-party&name=Party`,
 		),
 	);
 	await pasteInvite(page);
@@ -67,7 +67,7 @@ test('joins a group from the landing URL an invited visitor was redirected to', 
 	page,
 }) => {
 	await installAppMocks(page);
-	await page.goto('/groups/join?id=group-party&name=Party');
+	await page.goto('/groups/join#id=group-party&name=Party');
 	await expect(page).toHaveURL(/path=/);
 	const landingUrl = page.url();
 
@@ -90,7 +90,7 @@ test('falls back to manual entry when the clipboard has no invite', async ({
 
 	await dialog
 		.getByLabel('Invite link')
-		.fill('https://peerpocket.app/groups/join?id=group-party&name=Party');
+		.fill('https://peerpocket.app/groups/join#id=group-party&name=Party');
 	await dialog.getByRole('button', { name: 'Join' }).click();
 	await expect(page).toHaveURL(joinUrl);
 });

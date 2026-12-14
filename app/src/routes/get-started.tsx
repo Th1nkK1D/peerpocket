@@ -15,11 +15,12 @@ import { idHelper } from '../utils/id';
 
 export const Route = createFileRoute('/get-started')({
 	component: RouteComponent,
-	beforeLoad({ search }) {
+	beforeLoad({ search, location }) {
 		if (activeUserStoreId.get()) {
 			throw redirect({
 				to: search.path?.startsWith('/groups/') ? search.path : '/groups',
 				search: search.params,
+				hash: location.hash,
 				replace: true,
 			});
 		}
@@ -73,7 +74,12 @@ function RouteComponent() {
 	});
 
 	function goToGroups() {
-		navigate({ to: path || '/groups', search: params, replace: true });
+		navigate({
+			to: path || '/groups',
+			search: params,
+			hash: true,
+			replace: true,
+		});
 	}
 
 	return (

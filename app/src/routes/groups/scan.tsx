@@ -9,7 +9,11 @@ import { getE2EConfig } from '../../../../tests/mocks/playwright';
 import { InviteLinkDialog } from '../../components/group/invite-link-dialog';
 import { AuthenticatedLayout } from '../../components/layout/authenticated-layout';
 import { FabsContainer } from '../../components/ui/fabs-container';
-import { type GroupInvite, parseGroupJoinUrl } from '../../utils/group-link';
+import {
+	type GroupInvite,
+	parseGroupJoinUrl,
+	toInviteHash,
+} from '../../utils/group-link';
 
 export const Route = createFileRoute('/groups/scan')({
 	component: RouteComponent,
@@ -30,7 +34,7 @@ function RouteComponent() {
 
 		navigate({
 			to: '/groups/join',
-			search: invite,
+			hash: toInviteHash(invite),
 			replace: true,
 		});
 	}

@@ -1,26 +1,26 @@
 import { HandshakeOutlined } from '@mui/icons-material';
 import { Avatar, Button, Typography } from '@mui/material';
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 import { useState } from 'react';
-import * as z from 'zod';
 
 import { AuthenticatedLayout } from '../../components/layout/authenticated-layout';
 import { LinkButton } from '../../components/ui/links';
 import { GROUP_STORE_PREFIX, setupGroupStore } from '../../stores/group';
+import { parseInviteHash } from '../../utils/group-link';
 import { idHelper } from '../../utils/id';
 
 export const Route = createFileRoute('/groups/join')({
 	component: RouteComponent,
-	validateSearch: z.object({
-		id: z.string().nonempty(),
-		name: z.string().nonempty(),
-	}),
-	loaderDeps: ({ search: { id, name } }) => ({ id, name }),
-	loader: async ({ deps, context }) => ({
-		...deps,
+	beforeLoad({ location }) {
+		const invite = parseInviteHash(location.hash);
+		if (!invite) throw redirect({ to: '/groups', replace: true });
+		return { invite };
+	},
+	loader: async ({ context: { invite, ...context } }) => ({
+		...invite,
 		...context,
 		group: await setupGroupStore(
-			idHelper.createStoreId(GROUP_STORE_PREFIX, deps.id),
+			idHelper.createStoreId(GROUP_STORE_PREFIX, invite.id),
 		),
 	}),
 });
