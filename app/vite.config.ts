@@ -10,9 +10,9 @@ const pwa = VitePWA({
 	includeAssets: [
 		'favicon.svg',
 		'apple-touch-icon.png',
-		'favicon-192x192-20261110.png',
-		'favicon-512x512-20261110.png',
-		'maskable-512x512-20261110.png',
+		'favicon-192x192-20261214.png',
+		'favicon-512x512-20261214.png',
+		'maskable-512x512-20261214.png',
 	],
 	workbox: {
 		cleanupOutdatedCaches: true,
@@ -44,17 +44,17 @@ const pwa = VitePWA({
 		start_url: '/groups',
 		icons: [
 			{
-				src: 'favicon-192x192-20261110.png',
+				src: 'favicon-192x192-20261214.png',
 				sizes: '192x192',
 				type: 'image/png',
 			},
 			{
-				src: 'favicon-512x512-20261110.png',
+				src: 'favicon-512x512-20261214.png',
 				sizes: '512x512',
 				type: 'image/png',
 			},
 			{
-				src: 'maskable-512x512-20261110.png',
+				src: 'maskable-512x512-20261214.png',
 				sizes: '512x512',
 				type: 'image/png',
 				purpose: 'maskable',

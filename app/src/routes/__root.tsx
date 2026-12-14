@@ -91,20 +91,41 @@ const theme = createTheme({
 	},
 });
 
+const SITE_URL = 'https://peerpocket.app';
+const OG_IMAGE = `${SITE_URL}/og.png`;
+const TITLE = 'PeerPocket - Your peer-to-peer expense tracker';
+const DESCRIPTION =
+	'A peer-to-peer expense tracker where your data stays yours';
+const OG_IMAGE_ALT =
+	'A cat paw and a dog paw passing a coin over a paper receipt, with the PeerPocket name behind';
+
 export const Route = createRootRoute({
 	ssr: true,
 	head: () => ({
 		meta: [
 			{ charSet: 'UTF-8' },
 			{ name: 'viewport', content: 'initial-scale=1, width=device-width' },
-			{ title: 'PeerPocket - Your peer-to-peer expense tracker' },
-			{
-				name: 'description',
-				content: 'A peer-to-peer expense tracker where your data stays yours',
-			},
+			{ title: TITLE },
+			{ name: 'description', content: DESCRIPTION },
 			{ name: 'theme-color', content: '#000000' },
+			{ property: 'og:type', content: 'website' },
+			{ property: 'og:site_name', content: 'PeerPocket' },
+			{ property: 'og:url', content: SITE_URL },
+			{ property: 'og:title', content: TITLE },
+			{ property: 'og:description', content: DESCRIPTION },
+			{ property: 'og:image', content: OG_IMAGE },
+			{ property: 'og:image:type', content: 'image/png' },
+			{ property: 'og:image:width', content: '1200' },
+			{ property: 'og:image:height', content: '630' },
+			{ property: 'og:image:alt', content: OG_IMAGE_ALT },
+			{ name: 'twitter:card', content: 'summary_large_image' },
+			{ name: 'twitter:title', content: TITLE },
+			{ name: 'twitter:description', content: DESCRIPTION },
+			{ name: 'twitter:image', content: OG_IMAGE },
+			{ name: 'twitter:image:alt', content: OG_IMAGE_ALT },
 		],
 		links: [
+			{ rel: 'icon', href: '/favicon.ico', sizes: '48x48' },
 			{ rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
 			{ rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
 			...(import.meta.env.PROD
