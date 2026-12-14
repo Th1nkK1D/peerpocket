@@ -183,24 +183,28 @@ function RouteComponent() {
 				<div className="pointer-events-none absolute inset-0 parallax bg-[radial-gradient(72.5%_69.5%_at_50%_50%,rgb(255_255_255/0.8),transparent)] mask-b-from-70% [--parallax-opacity:0]" />
 
 				<div className="relative flex parallax flex-col items-center text-center [--parallax-opacity:0] [--parallax-y:15dvh]">
-					<h1 className="font-grandstander text-6xl leading-tight md:text-8xl">
-						PeerPocket
+					<h1 className="font-grandstander text-8xl leading-[0.85] sm:text-9xl md:text-[12rem]">
+						Peer
+						<br />
+						Pocket
 					</h1>
-					<p className="text-lg font-light text-balance md:text-2xl">
+					<p className="mt-3 text-lg font-light text-balance md:mt-6 md:text-2xl">
 						A peer-to-peer expense tracker where your data stays yours
 					</p>
-					<div className="mt-8 flex flex-wrap justify-center gap-3 text-lg *:w-48 *:rounded-full *:border-2 *:border-[#3F51B5] *:py-2 *:transition-colors md:mt-12 md:text-xl md:*:w-64 md:*:py-3">
+					<div className="mt-8 flex flex-wrap justify-center gap-3 text-lg *:inline-flex *:w-48 *:items-center *:justify-center *:gap-2 *:rounded-full *:border-2 *:border-[#3F51B5] *:py-2 *:transition-colors md:mt-14 md:text-xl md:*:w-64 md:*:py-3">
 						<Link
 							to="/get-started"
 							className="bg-[#3F51B5] text-white hover:border-[#303F9F] hover:bg-[#303F9F]"
 						>
 							Get started
+							<Icon path={ARROW_FORWARD} />
 						</Link>
 						<a
 							href="#how-it-works"
 							className="text-[#3F51B5] hover:bg-[#3F51B5]/10"
 						>
 							How it works
+							<Icon path={ARROW_DOWNWARD} />
 						</a>
 					</div>
 				</div>
@@ -327,9 +331,10 @@ function RouteComponent() {
 					<SectionHeading>Ready to split the bill?</SectionHeading>
 					<Link
 						to="/get-started"
-						className="rounded-full bg-[#3F51B5] px-10 py-2 text-lg text-white transition-colors hover:bg-[#303F9F] sm:px-12 sm:py-3 sm:text-xl"
+						className="inline-flex items-center gap-2 rounded-full bg-[#3F51B5] px-10 py-2 text-lg text-white transition-colors hover:bg-[#303F9F] sm:px-12 sm:py-3 sm:text-xl"
 					>
 						Get started
+						<Icon path={ARROW_FORWARD} />
 					</Link>
 				</section>
 			</div>
@@ -356,6 +361,24 @@ function FooterLink({ href, children }: { href: string; children: ReactNode }) {
 		>
 			{children}
 		</a>
+	);
+}
+
+// Material icon paths, inlined because the landing page doesn't load MUI
+const ARROW_FORWARD =
+	'M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z';
+const ARROW_DOWNWARD =
+	'M20 12l-1.41-1.41L13 16.17V4h-2v12.17l-5.58-5.59L4 12l8 8 8-8z';
+
+function Icon({ path }: { path: string }) {
+	return (
+		<svg
+			viewBox="0 0 24 24"
+			aria-hidden="true"
+			className="size-[1.1em] fill-current"
+		>
+			<path d={path} />
+		</svg>
 	);
 }
 
