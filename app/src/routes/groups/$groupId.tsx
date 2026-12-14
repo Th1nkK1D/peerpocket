@@ -92,9 +92,8 @@ export const Route = createFileRoute('/groups/$groupId')({
 
 function RouteComponent() {
 	const { user, group, userGroupInfo } = Route.useLoaderData();
-	const { onlinePeerCount, connectedPeerCount, isSyncing } =
-		group.usePeerSync();
-	const otherPeers = `${onlinePeerCount - 1} ${onlinePeerCount === 2 ? 'peer' : 'peers'}`;
+	const { onlinePeerCount, isSyncing } = group.usePeerSync();
+	const otherDevices = `${onlinePeerCount - 1} other ${onlinePeerCount === 2 ? 'device' : 'devices'}`;
 	const { groupId } = Route.useParams();
 	const { tab } = Route.useSearch();
 	const navigate = Route.useNavigate();
@@ -222,9 +221,9 @@ function RouteComponent() {
 							className={`size-2 rounded-full ${
 								onlinePeerCount === 0
 									? 'bg-error'
-									: connectedPeerCount > 0
-										? 'bg-success'
-										: 'bg-warning'
+									: onlinePeerCount === 1
+										? 'bg-warning'
+										: 'bg-success'
 							}`}
 						>
 							<div className="size-2 animate-ping rounded-full bg-inherit"></div>
@@ -232,16 +231,12 @@ function RouteComponent() {
 					)}
 					<Typography variant="caption" color="textSecondary">
 						{onlinePeerCount === 0
-							? 'No connection to the relay server'
+							? 'Offline, changes will sync when reconnected'
 							: onlinePeerCount === 1
-								? 'Only you are online'
+								? 'No one else is online'
 								: isSyncing
-									? connectedPeerCount > 0
-										? `Syncing with ${connectedPeerCount} of ${otherPeers}`
-										: `Syncing via relay with ${otherPeers}`
-									: connectedPeerCount > 0
-										? `Connected to ${connectedPeerCount} of ${otherPeers}`
-										: `${otherPeers} available`}
+									? `Syncing with ${otherDevices}`
+									: `${otherDevices} online`}
 					</Typography>
 				</div>
 			</Paper>

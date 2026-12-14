@@ -92,7 +92,6 @@ export async function createSyncStore<
 		const synchronizer = useRef<Synchronizer<any>>(null);
 		const messageReceiver = useRef<Receive>(() => {});
 		const [onlinePeerCount, setOnlinePeerCount] = useState(0);
-		const [connectedPeerCount, setConnectedPeerCount] = useState(0);
 		const [isSyncing, setIsSyncing] = useState(false);
 		const skipRelay = isE2EAndRelayDisabled();
 		const syncDebounceRef = useRef<NodeJS.Timeout>(null);
@@ -119,7 +118,6 @@ export async function createSyncStore<
 			}
 			peerConnections.current.clear();
 			setOnlinePeerCount(0);
-			setConnectedPeerCount(0);
 			setIsSyncing(false);
 			synchronizer.current?.stopSync();
 		}, []);
@@ -266,7 +264,7 @@ export async function createSyncStore<
 								if (conn) {
 									conn.peer.destroy();
 									peerConnections.current.delete(data.peerId);
-									if (updateConnectedCount() === 0) {
+									if (connectedCount() === 0) {
 										setDebouncedSyncing(false);
 									}
 								}
@@ -323,7 +321,7 @@ export async function createSyncStore<
 			!skipRelay && !forceClosed,
 		);
 
-		return { onlinePeerCount, connectedPeerCount, isSyncing };
+		return { onlinePeerCount, isSyncing };
 
 		function setDebouncedSyncing(syncing: boolean) {
 			if (syncDebounceRef.current) clearTimeout(syncDebounceRef.current);
@@ -343,12 +341,10 @@ export async function createSyncStore<
 			}
 		}
 
-		function updateConnectedCount(): number {
-			const count = Array.from(peerConnections.current.values()).filter(
+		function connectedCount(): number {
+			return Array.from(peerConnections.current.values()).filter(
 				(c) => c.connected,
 			).length;
-			setConnectedPeerCount(count);
-			return count;
 		}
 
 		function connectToPeer(remotePeerId: string) {
@@ -412,14 +408,13 @@ export async function createSyncStore<
 				const conn = peerConnections.current.get(remotePeerId);
 				if (conn) {
 					conn.connected = true;
-					updateConnectedCount();
 					setDebouncedSyncing(true);
 				}
 			});
 
 			peer.on('close', () => {
 				peerConnections.current.delete(remotePeerId);
-				if (updateConnectedCount() === 0) {
+				if (connectedCount() === 0) {
 					setDebouncedSyncing(false);
 				}
 			});
@@ -428,7 +423,7 @@ export async function createSyncStore<
 				console.warn('[PeerSync] peer error:', err);
 				peer.destroy();
 				peerConnections.current.delete(remotePeerId);
-				if (updateConnectedCount() === 0) {
+				if (connectedCount() === 0) {
 					setDebouncedSyncing(false);
 				}
 			});

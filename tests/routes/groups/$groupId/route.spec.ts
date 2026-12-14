@@ -116,6 +116,7 @@ test('merges expenses from two peers via sync union', async ({ browser }) => {
 		groups: [groupSeed],
 		enableRelay: true,
 	});
+	await expect(pageA.getByText('No one else is online')).toBeVisible();
 
 	await gotoSeededRoute(pageB, `/groups/${syncGroup.id}?tab=expenses`, {
 		user: { id: 'user-bob', hashedId: 'hashed-bob', name: 'Bob' },
@@ -127,16 +128,12 @@ test('merges expenses from two peers via sync union', async ({ browser }) => {
 	await expect(pageB.getByText('Initial expense')).toBeVisible();
 
 	// Verify sync UI states - peers are online via relay
-	await expect(
-		pageA.getByText(
-			/peers? available|Connected to|Syncing|Only you are online/,
-		),
-	).toBeVisible({ timeout: 10000 });
-	await expect(
-		pageB.getByText(
-			/peers? available|Connected to|Syncing|Only you are online/,
-		),
-	).toBeVisible({ timeout: 10000 });
+	await expect(pageA.getByText(/1 other device/)).toBeVisible({
+		timeout: 10000,
+	});
+	await expect(pageB.getByText(/1 other device/)).toBeVisible({
+		timeout: 10000,
+	});
 	// The local Chromium gathers no ICE candidates, so we can't wait for a connection, only the WebRTC handshake
 	await expect
 		.poll(() => relayFrames.some((frame) => frame.includes('SIGNAL')))
@@ -167,16 +164,8 @@ test('merges expenses from two peers via sync union', async ({ browser }) => {
 	await expect(pageB.getByText('Expense A')).toBeVisible({ timeout: 10000 });
 
 	// Both peers should show online state after sync
-	await expect(
-		pageA.getByText(
-			/peers? available|Connected to|Syncing|Only you are online/,
-		),
-	).toBeVisible();
-	await expect(
-		pageB.getByText(
-			/peers? available|Connected to|Syncing|Only you are online/,
-		),
-	).toBeVisible();
+	await expect(pageA.getByText(/1 other device/)).toBeVisible();
+	await expect(pageB.getByText(/1 other device/)).toBeVisible();
 
 	// Both peers should have all 3 expenses
 	await expect(pageA.getByText('Initial expense')).toBeVisible();
@@ -254,16 +243,8 @@ test('merges members from two peers joining independently', async ({
 	).toBeVisible({ timeout: 10000 });
 
 	// Both peers should show online state after sync
-	await expect(
-		pageA.getByText(
-			/peers? available|Connected to|Syncing|Only you are online/,
-		),
-	).toBeVisible();
-	await expect(
-		pageB.getByText(
-			/peers? available|Connected to|Syncing|Only you are online/,
-		),
-	).toBeVisible();
+	await expect(pageA.getByText(/1 other device/)).toBeVisible();
+	await expect(pageB.getByText(/1 other device/)).toBeVisible();
 
 	// Both peers should see both members
 	await expect(
