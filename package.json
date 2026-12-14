@@ -26,7 +26,7 @@
 		"oxlint": "^1.93.0"
 	},
 	"overrides": {
-		"glob": "^14.0.4"
+		"glob": "^14.0.9"
 	},
 	"lint-staged": {
 		"*.{js,jsx,ts,tsx,mjs,cjs}": [
