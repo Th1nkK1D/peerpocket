@@ -12,11 +12,15 @@ const usage = process.env.STATS_DB
 	? startUsage(process.env.STATS_DB)
 	: undefined;
 
+const MAX_MESSAGE_BYTES = 8 * 1024 * 1024;
+const MAX_TOPICS_PER_PEER = 10;
+
 const peers = new Map<string, Peer>();
 const stores = new Map<string, Set<Peer>>();
 
 serve({
 	websocket: {
+		options: { node: { serverOptions: { maxPayload: MAX_MESSAGE_BYTES } } },
 		open(peer: Peer) {
 			usage?.connect();
 			peers.set(peer.id, peer);
@@ -24,6 +28,10 @@ serve({
 		async message(peer: Peer, { rawData }: Message) {
 			const raw = rawData as string | Buffer<ArrayBufferLike>;
 			usage?.received(raw.length);
+			if (raw.length > MAX_MESSAGE_BYTES) {
+				peer.close(1009, 'Message too big');
+				return;
+			}
 			if (raw.length === 4 && raw.toString() === 'ping') {
 				send(peer, 'pong');
 				return;
@@ -38,6 +46,11 @@ serve({
 
 			switch (data.type) {
 				case 'SUBSCRIBE': {
+					if (
+						peer.topics.size >= MAX_TOPICS_PER_PEER &&
+						!peer.topics.has(data.storeId)
+					)
+						return;
 					usage?.store(data.storeId);
 					let members = stores.get(data.storeId);
 					if (!members) {

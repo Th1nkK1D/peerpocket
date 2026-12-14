@@ -66,6 +66,28 @@ test('survives malformed messages', async () => {
 	other.close();
 });
 
+test('closes connections that send oversized messages', async () => {
+	const { ws } = await connect();
+	const closed = new Promise<number>((resolve) =>
+		ws.addEventListener('close', (event) => resolve(event.code)),
+	);
+	ws.send(new Uint8Array(8 * 1024 * 1024 + 1));
+	expect(await closed).toBe(1009);
+});
+
+test('caps topics per connection', async () => {
+	const { ws, received } = await connect();
+	for (let i = 0; i <= 10; i++) {
+		ws.send(formatMessage({ type: 'SUBSCRIBE', storeId: `topic-${i}` }));
+	}
+	await until(() =>
+		received.find((m) => m.type === 'PEER_JOIN' && m.storeId === 'topic-9'),
+	);
+	await Bun.sleep(100);
+	expect(received.some((m) => m.storeId === 'topic-10')).toBe(false);
+	ws.close();
+});
+
 test('stamps the signal sender and ignores non-members', async () => {
 	const alice = await connect();
 	const bob = await connect();
