@@ -317,7 +317,7 @@ function RouteComponent() {
 
 				<section className="flex flex-col items-center gap-6 text-center">
 					<img
-						src="/favicon-192x192-20261110.png"
+						src="/favicon-192x192-20261214.png"
 						alt=""
 						width={192}
 						height={192}

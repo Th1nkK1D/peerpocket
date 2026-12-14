@@ -98,7 +98,7 @@ function RouteComponent() {
 			</div>
 			<div className="flex flex-1 flex-col items-center justify-center gap-6 px-3 pb-8">
 				<img
-					src="/favicon-192x192-20261110.png"
+					src="/favicon-192x192-20261214.png"
 					alt=""
 					className="size-40 rounded-2xl shadow-lg"
 				/>
