@@ -258,6 +258,78 @@ test('import full data shows group on groups page', async ({ page }) => {
 	await expect(page.getByRole('heading', { name: 'ShowGroup' })).toBeVisible();
 });
 
+test('restoring an old full backup keeps peers’ newer edits', async ({
+	browser,
+}) => {
+	test.setTimeout(60000);
+	const groupId = 'group-restore-old-backup';
+	const bob = { id: 'user-bob', hashedId: 'hashed-bob', name: 'Bob' };
+	const members = [
+		{ id: baseUser.hashedId, name: baseUser.name },
+		{ id: bob.hashedId, name: bob.name },
+	];
+	const expense = {
+		currency: '',
+		category: 'Food',
+		paidOn: now,
+		paidByMemberId: baseUser.hashedId,
+		createdAt: now,
+	};
+
+	const peer = await (await browser.newContext()).newPage();
+	await gotoSeededRoute(peer, `/groups/${groupId}?tab=expenses`, {
+		user: baseUser,
+		groups: [
+			{
+				...tripGroup,
+				id: groupId,
+				members,
+				expenses: [
+					{ id: 'expense-1', amount: 150, notes: 'Edited', ...expense },
+				],
+			},
+		],
+		enableRelay: true,
+	});
+	await expect(peer.getByText('Edited')).toBeVisible();
+
+	const restorer = await (await browser.newContext()).newPage();
+	await installAppMocks(restorer);
+	await restorer.goto('/get-started');
+	const backup = {
+		exportedAt: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
+		user: bob,
+		groups: { [groupId]: { name: tripGroup.name, joinedAt: now } },
+		groupStores: {
+			[groupId]: {
+				members: Object.fromEntries(
+					members.map(({ id, name }) => [id, { name, joinedAt: now }]),
+				),
+				expenses: {
+					'expense-1': { amount: 100, notes: 'Original', ...expense },
+				},
+				splits: {},
+			},
+		},
+	};
+	await restorer.setInputFiles('input[type="file"]', {
+		name: 'old-backup.json',
+		mimeType: 'application/json',
+		buffer: Buffer.from(JSON.stringify(backup)),
+	});
+	await expect(restorer.getByText('Import Data')).toBeVisible();
+	await restorer.getByRole('button', { name: 'Import' }).click();
+	await expect(restorer).toHaveURL(/\/groups$/);
+	await restorer.goto(`/groups/${groupId}?tab=expenses`);
+
+	await expect(restorer.getByText('Edited')).toBeVisible({ timeout: 15000 });
+	await expect(peer.getByText('Edited')).toBeVisible();
+	await expect(peer.getByText('Original')).toBeHidden();
+
+	await peer.context().close();
+	await restorer.context().close();
+});
+
 test('full round-trip: export full, then import on fresh landing', async ({
 	browser,
 	page,

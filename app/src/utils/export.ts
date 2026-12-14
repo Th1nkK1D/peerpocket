@@ -1,3 +1,4 @@
+import { createMergeableStore } from 'tinybase/with-schemas';
 import * as z from 'zod';
 
 import { GROUP_STORE_PREFIX } from '../stores/group';
@@ -48,7 +49,7 @@ const groupStoreSchema = z.object({
 });
 
 export const exportDataSchema = z.object({
-	exportedAt: z.string(),
+	exportedAt: z.iso.datetime(),
 	user: z.object({
 		id: z.string(),
 		hashedId: z.string(),
@@ -119,6 +120,7 @@ export function downloadJson(data: ExportData, fileName: string): void {
  */
 export function performImport(data: ExportData, isFull: boolean): string {
 	const userStoreId = `${USER_STORE_PREFIX}-${data.user.id}`;
+	const exportedAt = Date.parse(data.exportedAt);
 
 	if (isFull) {
 		clearAllStores();
@@ -132,6 +134,7 @@ export function performImport(data: ExportData, isFull: boolean): string {
 			hashedId: data.user.hashedId,
 			name: data.user.name,
 		},
+		exportedAt,
 	);
 
 	if (isFull && data.groupStores) {
@@ -146,6 +149,7 @@ export function performImport(data: ExportData, isFull: boolean): string {
 					splits: groupData.splits || {},
 				},
 				{},
+				exportedAt,
 			);
 		}
 	}
@@ -166,24 +170,16 @@ function clearAllStores(): void {
 	}
 }
 
-function toMergeableStoreFormat(
-	tables: Record<string, Record<string, any>>,
-	values: Record<string, any>,
-) {
-	// Plain format [tables, values] — the persister routes this through setContent
-	// which accepts plain objects. Using the stamped/mergeable format would require
-	// [value, hlc, checksum] tuples at every level (table, row, cell), which is
-	// overkill for import where we don't have HLCs or conflict history.
-	return [tables, values];
-}
-
 function writeStoreToLocalStorage(
 	storeId: string,
 	tables: Record<string, Record<string, any>>,
 	values: Record<string, any>,
+	stampedAt: number,
 ): void {
-	localStorage.setItem(
-		storeId,
-		JSON.stringify(toMergeableStoreFormat(tables, values)),
-	);
+	// Stamped at export time rather than now, so edits peers made after the backup win the merge
+	const store = createMergeableStore(undefined, () => stampedAt).setContent([
+		tables,
+		values,
+	]);
+	localStorage.setItem(storeId, JSON.stringify(store.getMergeableContent()));
 }
