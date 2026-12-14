@@ -1,4 +1,8 @@
-import { formatMessage, parsedMessage } from '@peerpocket/libs/message';
+import {
+	formatMessage,
+	parsedMessage,
+	type WebsocketMessage,
+} from '@peerpocket/libs/message';
 import type { Message, Peer } from 'crossws';
 import { serve } from 'crossws/server';
 
@@ -25,7 +29,12 @@ serve({
 				return;
 			}
 
-			const data = await parsedMessage(rawData as Buffer<ArrayBufferLike>);
+			const data = await parsedMessage(raw as Buffer<ArrayBufferLike>).catch(
+				() => null,
+			);
+			if (!isValidMessage(data)) return;
+			if (data.type !== 'SUBSCRIBE' && !stores.get(data.storeId)?.has(peer))
+				return;
 
 			switch (data.type) {
 				case 'SUBSCRIBE': {
@@ -81,7 +90,11 @@ serve({
 				}
 				case 'SIGNAL':
 					usage?.signal();
-					sendToMember(data.storeId, data.toPeerId, raw);
+					sendToMember(
+						data.storeId,
+						data.toPeerId,
+						formatMessage({ ...data, fromPeerId: peer.id }),
+					);
 					return;
 			}
 		},
@@ -108,6 +121,24 @@ serve({
 	},
 	fetch: () => new Response('PeerPocket relay server is running'),
 });
+
+function isValidMessage(data: unknown): data is WebsocketMessage {
+	const message = data as Record<string, unknown> | null;
+	if (typeof message?.storeId !== 'string') return false;
+	switch (message.type) {
+		case 'SUBSCRIBE':
+			return true;
+		case 'SYNC':
+			return (
+				Array.isArray(message.payload) &&
+				(message.payload[0] === null || typeof message.payload[0] === 'string')
+			);
+		case 'SIGNAL':
+			return typeof message.toPeerId === 'string';
+		default:
+			return false;
+	}
+}
 
 function send(peer: Peer, data: string | Uint8Array) {
 	peer.send(data);
