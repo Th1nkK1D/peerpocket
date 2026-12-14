@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="app/public/favicon-512x512-20261110.png" alt="PeerPocket icon" width="256" />
+<img src="app/public/favicon-512x512-20261214.png" alt="PeerPocket icon" width="256" />
 
 # PeerPocket
 
@@ -8,7 +8,7 @@ Your (PWA) Peer-to-peer expense tracker
 
 </div>
 
-> **PeerPocket are under an early development**, we might ship a new version which is not compatible with your existing data. Please understand that you might lose your data anytime.
+> **PeerPocket is in early development**, we might ship a new version which is not compatible with your existing data. Please understand that you might lose your data anytime.
 
 ## How does it work?
 
@@ -38,15 +38,37 @@ flowchart LR
 
 Changes made offline are kept on the device and merged automatically ([TinyBase](https://tinybase.org/) mergeable store) the next time members are online together.
 
+### Third-party services
+
+Besides the relay, the app talks to:
+
+- Google and Twilio STUN servers, which see your IP address, to set up direct WebRTC connections.
+- [jsDelivr](https://www.jsdelivr.com/) CDN for currency exchange rates, and for the QR scanner engine on browsers without built-in QR detection.
+
 ## Tech Stack
 
 - [Bun](https://bun.sh/)
 - WebSocket and [MessagePack](https://msgpack.org/)
-- [React](https://react.dev/) on [Rspack](https://rspack.rs)
+- [React](https://react.dev/) with [TanStack Start](https://tanstack.com/start) on [Vite](https://vite.dev)
 - TanStack [Router](https://tanstack.com/router/) and [Form](https://tanstack.com/form/)
 - [Tinybase](https://tinybase.org/)
 - [MUI](https://mui.com/) and [Tailwind CSS](https://tailwindcss.com)
 
+## Development
+
+Requires [Bun](https://bun.sh/).
+
+```sh
+bun install
+echo "PUBLIC_RELAY_URL=ws://localhost:3000" > app/.env
+bun run dev    # app on http://127.0.0.1:8000, relay on :3000
+bun run check  # type check
+bun run lint
+bun run test   # relay tests and Playwright e2e
+```
+
 ## Relay Server
 
 The [relay server](https://peerpocket-relay.th1nkk1d.xyz) runs on Node in [Termux](https://termux.dev) on my old Pixel 7a, which now serves as my home lab. `bun run build` bundles it into a single `server/dist/server.js` with no dependencies to install. Its service definition lives in [termux-sv](https://github.com/Th1nkK1D/termux-sv/blob/main/peerpocket/run).
+
+To use your own relay, set `PUBLIC_RELAY_URL` when building the app and allow it in the `connect-src` of [`app/public/_headers`](app/public/_headers).
