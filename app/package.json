@@ -24,6 +24,7 @@
 		"barcode-detector": "^3.2.3",
 		"d3-array": "^3.2.5",
 		"dayjs": "^1.11.23",
+		"modern-screenshot": "^4.7.0",
 		"nanoid": "^5.1.16",
 		"qrcode.react": "^4.2.0",
 		"react": "^19.3.1",

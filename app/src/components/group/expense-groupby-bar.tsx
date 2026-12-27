@@ -7,7 +7,7 @@ interface ExpenseGroupByBarProps {
 	count: number;
 	label: [singular: string, plural: string];
 	groupBy: 'category' | 'date';
-	onGroupByChange: (groupBy: 'category' | 'date') => void;
+	onGroupByChange?: (groupBy: 'category' | 'date') => void;
 	className?: string;
 }
 
@@ -23,24 +23,26 @@ export function ExpenseGroupByBar({
 			<Typography variant="overline" color="textSecondary">
 				{count} {label[count === 1 ? 0 : 1]}
 			</Typography>
-			<ActionMenu
-				items={[
-					{
-						label: 'By date',
-						icon: <DateRange fontSize="small" />,
-						selected: groupBy === 'date',
-						onClick: () => onGroupByChange('date'),
-					},
-					{
-						label: 'By category',
-						icon: <Category fontSize="small" />,
-						selected: groupBy === 'category',
-						onClick: () => onGroupByChange('category'),
-					},
-				]}
-				ariaLabel="Group expenses by"
-				triggerIcon={<Sort fontSize="small" />}
-			/>
+			{onGroupByChange ? (
+				<ActionMenu
+					items={[
+						{
+							label: 'By date',
+							icon: <DateRange fontSize="small" />,
+							selected: groupBy === 'date',
+							onClick: () => onGroupByChange('date'),
+						},
+						{
+							label: 'By category',
+							icon: <Category fontSize="small" />,
+							selected: groupBy === 'category',
+							onClick: () => onGroupByChange('category'),
+						},
+					]}
+					ariaLabel="Group expenses by"
+					triggerIcon={<Sort fontSize="small" />}
+				/>
+			) : null}
 		</div>
 	);
 }

@@ -14,6 +14,10 @@ export function roundToTwoDecimal(value: number): number {
 	return Math.round(value * 100) / 100;
 }
 
+export function safeFileName(name: string) {
+	return name.replace(/[\\/:*?"<>|]/g, '-');
+}
+
 export function formatRelativeDay(
 	date?: string | number,
 	{ weekday = false } = {},

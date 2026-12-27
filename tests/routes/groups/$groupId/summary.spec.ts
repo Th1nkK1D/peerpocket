@@ -399,3 +399,120 @@ test('shows empty outstanding sections when there is no balance', async ({
 
 	await expect(page.getByText('No one').first()).toBeVisible();
 });
+
+test('downloads the summary as an image that reads the same for anyone', async ({
+	page,
+}) => {
+	await gotoSeededRoute(
+		page,
+		`/groups/${tripGroup.id}?tab=summary`,
+		buildFullGroupSeed(),
+	);
+
+	await page.getByRole('button', { name: 'Share as image' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Share summary for Alice' });
+	await expect(
+		dialog.getByRole('img', { name: 'Trip: Summary for Alice' }),
+	).toBeVisible();
+
+	const content = page.getByTestId('summary-image');
+	await expect(content).toContainText("Alice's expense");
+	await expect(content).toContainText('Who needs to pay Alice');
+	await expect(content).not.toContainText('(you)');
+	await expect(content.locator('button')).toHaveCount(0);
+
+	const [download] = await Promise.all([
+		page.waitForEvent('download'),
+		dialog.getByRole('link', { name: 'Download' }).click(),
+	]);
+	expect(download.suggestedFilename()).toMatch(/^Trip-summary-\d{8}\.png$/);
+});
+
+test('includes the expenses behind each balance in the image on request', async ({
+	page,
+}) => {
+	await gotoSeededRoute(
+		page,
+		`/groups/${tripGroup.id}?tab=summary`,
+		buildFullGroupSeed(),
+	);
+
+	await page.getByRole('button', { name: 'Share as image' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Share summary' });
+	const image = dialog.getByRole('img', { name: 'Trip: Summary for Alice' });
+	const imageHeight = () =>
+		image.evaluate((img: HTMLImageElement) => img.naturalHeight);
+	await expect(image).toBeVisible();
+	await expect.poll(imageHeight).toBeGreaterThan(0);
+	const heightWithoutDetails = await imageHeight();
+
+	const content = page.getByTestId('summary-image');
+	await expect(content).not.toContainText('Dinner');
+	await dialog.getByRole('switch', { name: 'Include expense details' }).check();
+	await expect(content).toContainText('Dinner- Thu, 21 Mar 2024');
+	await expect.poll(imageHeight).toBeGreaterThan(heightWithoutDetails);
+	await expect(dialog.getByRole('link', { name: 'Download' })).toBeEnabled();
+});
+
+test('redraws the image when conversion rates arrive after it opens', async ({
+	page,
+}) => {
+	const ratesGate = Promise.withResolvers<void>();
+	await page.route(
+		'**/currency-api@*/v1/currencies/thb.json',
+		async (route) => {
+			await ratesGate.promise;
+			await route.fulfill({
+				json: { date: '2024-03-20', thb: { jpy: 4, thb: 1 } },
+			});
+		},
+	);
+	await gotoSeededRoute(
+		page,
+		`/groups/${tripGroup.id}?tab=summary`,
+		mixedCurrencySeed(),
+	);
+	await convertTo(page, '฿ THB · Thai Baht');
+
+	await page.getByRole('button', { name: 'Share as image' }).click();
+	const image = page.getByRole('img', { name: 'Trip: Summary for Alice' });
+	await expect(image).toBeVisible();
+	const unconvertedSrc = await image.getAttribute('src');
+
+	ratesGate.resolve();
+	await expect(page.getByTestId('summary-image')).toContainText(
+		'Converted at rates from 20 Mar 2024',
+	);
+	await expect(image).not.toHaveAttribute('src', unconvertedSrc!);
+});
+
+test.describe('in an iOS home screen app', () => {
+	test.use({
+		userAgent:
+			'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1',
+	});
+
+	test('shares the summary image and leaves out download', async ({ page }) => {
+		await page.addInitScript(() => {
+			Object.assign(navigator, {
+				standalone: true,
+				canShare: () => true,
+				share: async ({ files }: { files: File[] }) => {
+					document.title = `${files[0]!.type} ${files[0]!.size > 0}`;
+				},
+			});
+		});
+		await gotoSeededRoute(
+			page,
+			`/groups/${tripGroup.id}?tab=summary`,
+			buildFullGroupSeed(),
+		);
+
+		await page.getByRole('button', { name: 'Share as image' }).click();
+		const dialog = page.getByRole('dialog', { name: 'Share summary' });
+		await dialog.getByRole('button', { name: 'Share' }).click();
+
+		await expect(page).toHaveTitle('image/png true');
+		await expect(dialog.getByRole('link', { name: 'Download' })).toHaveCount(0);
+	});
+});

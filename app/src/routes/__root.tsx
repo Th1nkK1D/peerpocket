@@ -31,6 +31,7 @@ import '@fontsource/roboto/latin-500.css';
 import '@fontsource/roboto/latin-700.css';
 import '../index.css';
 import PwaCachePrompt from '../components/pwa-cache-prompt';
+import { SITE_URL } from '../constants/site';
 
 const primaryColor = { light: indigo[300], dark: deepPurple[200] };
 
@@ -91,7 +92,6 @@ const theme = createTheme({
 	},
 });
 
-const SITE_URL = 'https://peerpocket.th1nkk1d.xyz';
 const OG_IMAGE = `${SITE_URL}/og.png`;
 const TITLE = 'PeerPocket - Your peer-to-peer expense tracker';
 const DESCRIPTION =

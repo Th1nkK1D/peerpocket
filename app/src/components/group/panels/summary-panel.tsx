@@ -1,35 +1,29 @@
-import { MenuItem, TextField, Typography } from '@mui/material';
+import { Share } from '@mui/icons-material';
+import { Fab, MenuItem, TextField, Typography } from '@mui/material';
+import dayjs from 'dayjs';
 import { useMemo, useState } from 'react';
 
-import { categoryNameEmojiMap } from '../../../constants/expense';
-import { useCurrencyConversion } from '../../../hooks/currency-conversion';
 import {
-	currencyName,
-	currencySymbol,
-	formatAmount,
-} from '../../../utils/currency';
-import { formatRelativeDay } from '../../../utils/format';
+	type ConversionRates,
+	useCurrencyConversion,
+} from '../../../hooks/currency-conversion';
+import { safeFileName } from '../../../utils/format';
 import {
-	type CurrencySummary,
 	type GroupBy,
-	groupKeys,
-	listGroupDebts,
-	mergeMemberBalances,
 	sortByName,
 	summarizeByCurrency,
 	type Transaction,
 } from '../../../utils/summary';
-import { BalanceSection } from '../balance-section';
+import { FabsContainer } from '../../ui/fabs-container';
 import { CurrencySelect } from '../currency-select';
-import { ExpenseGroupByBar } from '../expense-groupby-bar';
 import { MemberName } from '../member-name';
-import { StackHorizontalBarChart } from '../stack-horizontal-bar-chart';
-import { TotalExpenseCard } from '../total-expense-card';
+import { SummaryImageDialog } from '../summary-image-dialog';
+import { SummarySections } from '../summary-sections';
 import type { PanelProps } from './types';
 
 const EVERYONE = 'everyone';
 
-export function SummaryPanel({ user, group }: PanelProps) {
+export function SummaryPanel({ user, group, userGroupInfo }: PanelProps) {
 	const currentUser = user.useValues();
 
 	const expenses = group.useTableRows('expenses');
@@ -37,9 +31,9 @@ export function SummaryPanel({ user, group }: PanelProps) {
 	const members = group.useTableRows('members', sortByName);
 	const [selection, setSelection] = useState(currentUser.hashedId);
 	const selectedMember = members.find((member) => member.id === selection);
-	const isCurrentUser = selectedMember?.id === currentUser.hashedId;
 
 	const [groupBy, setGroupBy] = useState<GroupBy>('category');
+	const [isImageOpen, setIsImageOpen] = useState(false);
 	const conversion = useCurrencyConversion(expenses);
 	const { convert, target } = conversion;
 
@@ -72,154 +66,100 @@ export function SummaryPanel({ user, group }: PanelProps) {
 		[transactions, target, groupBy, selectedMember?.id, members],
 	);
 
-	function totals(field: 'myTotal' | 'groupTotal') {
-		return summaries.map(({ currency, chartData }) => ({
-			currency,
-			amount: chartData.reduce((sum, row) => sum + row[field], 0),
-		}));
-	}
+	const sections = {
+		summaries,
+		transactions,
+		members,
+		selectedMember,
+		target,
+		groupBy,
+	};
+	const summaryFor = selectedMember?.name ?? 'everyone';
+	const ratesNote = staticRatesNote(conversion.rates);
 
 	return (
-		<div className="flex flex-col gap-10 p-3">
-			<div className="flex flex-col gap-3">
-				<TextField
-					select
-					label="Summary for"
-					value={selectedMember?.id ?? EVERYONE}
-					onChange={(event) => setSelection(event.target.value)}
-					fullWidth
-					size="small"
-					className="mt-1"
+		<>
+			<div className="flex flex-1 flex-col">
+				<SummarySections
+					{...sections}
+					currentUserId={currentUser.hashedId}
+					onGroupByChange={setGroupBy}
 				>
-					<MenuItem value={EVERYONE}>Everyone</MenuItem>
-					{members.map((member) => (
-						<MenuItem key={member.id} value={member.id}>
-							<MemberName
-								name={member.name}
-								isYou={member.id === currentUser.hashedId}
-							/>
-						</MenuItem>
-					))}
-				</TextField>
-
-				<CurrencySelect conversion={conversion} />
-
-				<div className="grid auto-cols-fr grid-flow-col gap-2">
-					{selectedMember ? (
-						<TotalExpenseCard
-							className="text-secondary"
-							label={
-								isCurrentUser
-									? 'My expense'
-									: `${selectedMember.name}'s expense`
-							}
-							totals={totals('myTotal')}
-						/>
-					) : null}
-					<TotalExpenseCard
-						className="opacity-70"
-						label="Group expense"
-						totals={totals('groupTotal')}
-					/>
-				</div>
-				<div className="flex flex-col">
-					<ExpenseGroupByBar
-						count={new Set(transactions.map(groupKeys[groupBy])).size}
-						label={
-							groupBy === 'category'
-								? ['category', 'categories']
-								: ['date', 'dates']
-						}
-						groupBy={groupBy}
-						onGroupByChange={setGroupBy}
-					/>
-					<div className="flex flex-col gap-3">
-						{summaries.map((summary) => (
-							<CurrencyChart
-								key={summary.currency}
-								summary={summary}
-								groupBy={groupBy}
-								groupOnly={!selectedMember}
-								label={
-									summaries.length > 1
-										? currencyLabel(summary.currency, target)
-										: null
-								}
-							/>
+					<TextField
+						select
+						label="Summary for"
+						value={selectedMember?.id ?? EVERYONE}
+						onChange={(event) => setSelection(event.target.value)}
+						fullWidth
+						size="small"
+						className="mt-1"
+					>
+						<MenuItem value={EVERYONE}>Everyone</MenuItem>
+						{members.map((member) => (
+							<MenuItem key={member.id} value={member.id}>
+								<MemberName
+									name={member.name}
+									isYou={member.id === currentUser.hashedId}
+								/>
+							</MenuItem>
 						))}
-					</div>
-				</div>
+					</TextField>
+
+					<CurrencySelect conversion={conversion} />
+				</SummarySections>
 			</div>
 
-			<div className="flex flex-col gap-3">
-				{selectedMember ? (
-					<>
-						<BalanceSection
-							label={
-								isCurrentUser
-									? 'Who I need to pay'
-									: `Who ${selectedMember.name} needs to pay`
-							}
-							currentUserId={currentUser.hashedId}
-							items={mergeMemberBalances(summaries, 'toPayThem')}
-						/>
-						<BalanceSection
-							label={
-								isCurrentUser
-									? 'Who needs to pay me'
-									: `Who needs to pay ${selectedMember.name}`
-							}
-							currentUserId={currentUser.hashedId}
-							items={mergeMemberBalances(summaries, 'toPayMe')}
-						/>
-					</>
-				) : (
-					<BalanceSection
-						label="Who needs to pay whom"
-						currentUserId={currentUser.hashedId}
-						items={listGroupDebts(transactions, members, target)}
-					/>
-				)}
-			</div>
-		</div>
-	);
-}
-
-function currencyLabel(currency: string, target: string | null) {
-	const symbol = currencySymbol(currency);
-	return `${symbol && symbol !== currency ? `${symbol} ` : ''}${currencyName(currency)}${
-		target && currency !== target ? ' · not converted' : ''
-	}`;
-}
-
-function CurrencyChart({
-	summary,
-	groupBy,
-	groupOnly,
-	label,
-}: {
-	summary: CurrencySummary;
-	groupBy: GroupBy;
-	groupOnly: boolean;
-	label: string | null;
-}) {
-	return (
-		<div className="flex flex-col">
-			{label ? (
-				<Typography variant="overline" color="textSecondary">
-					{label}
-				</Typography>
+			{transactions.length ? (
+				<FabsContainer>
+					<Fab
+						color="primary"
+						aria-label="Share as image"
+						onClick={() => setIsImageOpen(true)}
+					>
+						<Share />
+					</Fab>
+				</FabsContainer>
 			) : null}
-			<StackHorizontalBarChart
-				groupOnly={groupOnly}
-				data={summary.chartData}
-				formatValue={(value) => formatAmount(value, summary.currency)}
-				formatLabel={
-					groupBy === 'date'
-						? (date) => formatRelativeDay(date, { weekday: true })
-						: (category) => `${categoryNameEmojiMap.get(category)} ${category}`
-				}
-			/>
-		</div>
+
+			{isImageOpen ? (
+				<SummaryImageDialog
+					key={conversion.rates.status}
+					fileName={`${safeFileName(userGroupInfo.name)}-summary-${dayjs().format('YYYYMMDD')}.png`}
+					title={`Share summary for ${summaryFor}`}
+					alt={`${userGroupInfo.name}: Summary for ${summaryFor}`}
+					onClose={() => setIsImageOpen(false)}
+				>
+					{(showDetails) => (
+						<SummarySections {...sections} showDetails={showDetails}>
+							<div className="mb-2">
+								<Typography
+									variant="h4"
+									component="p"
+									className="font-grandstander font-semibold break-words text-primary"
+								>
+									{userGroupInfo.name}
+								</Typography>
+								<Typography variant="h6" component="p" color="textSecondary">
+									Summary for {summaryFor}
+								</Typography>
+								{ratesNote ? (
+									<Typography variant="body2" color="textSecondary">
+										{ratesNote}
+									</Typography>
+								) : null}
+							</div>
+						</SummarySections>
+					)}
+				</SummaryImageDialog>
+			) : null}
+		</>
 	);
+}
+
+function staticRatesNote({ target, hasEdits, status, date }: ConversionRates) {
+	if (!target) return null;
+	if (hasEdits) return 'Converted at custom rates';
+	return status === 'ready'
+		? `Converted at rates from ${dayjs(date).format('D MMM YYYY')}`
+		: null;
 }

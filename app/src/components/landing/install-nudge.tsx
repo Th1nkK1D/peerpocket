@@ -7,12 +7,8 @@ import {
 import { Alert, AlertTitle, Button, Snackbar, TextField } from '@mui/material';
 import { useState } from 'react';
 
-import {
-	isInAppBrowser,
-	isIos,
-	isStandalone,
-	useInstallPrompt,
-} from '../../hooks/install-prompt';
+import { useInstallPrompt } from '../../hooks/install-prompt';
+import { isInAppBrowser, isIos, isStandalone } from '../../utils/platform';
 
 interface InstallNudgeProps {
 	hasInvite: boolean;

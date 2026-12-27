@@ -22,6 +22,7 @@ import { SummaryPanel } from '../../components/group/panels/summary-panel';
 import { AuthenticatedLayout } from '../../components/layout/authenticated-layout';
 import { ActionMenu } from '../../components/ui/action-menu';
 import { GROUP_STORE_PREFIX, setupGroupStore } from '../../stores/group';
+import { safeFileName } from '../../utils/format';
 import { buildTransactionsCsv, downloadCsv } from '../../utils/group-csv';
 import { idHelper } from '../../utils/id';
 
@@ -108,10 +109,9 @@ function RouteComponent() {
 			expenses: group.getTable('expenses'),
 			splits: group.getTable('splits'),
 		});
-		const safeName = userGroupInfo.name.replace(/[\\/:*?"<>|]/g, '-');
 		downloadCsv(
 			csv,
-			`${safeName}-transactions-${dayjs().format('YYYYMMDD')}.csv`,
+			`${safeFileName(userGroupInfo.name)}-transactions-${dayjs().format('YYYYMMDD')}.csv`,
 		);
 	}
 
