@@ -1,4 +1,4 @@
-import { Chip, Divider, MenuItem, TextField, Typography } from '@mui/material';
+import { MenuItem, TextField, Typography } from '@mui/material';
 import { useEffect, useMemo, useState } from 'react';
 
 import { categoryNameEmojiMap } from '../../../constants/expense';
@@ -17,9 +17,9 @@ import {
 	summarizeByCurrency,
 	type Transaction,
 } from '../../../utils/summary';
+import { BalanceSection } from '../balance-section';
 import { CurrencySelect } from '../currency-select';
 import { ExpenseGroupByBar } from '../expense-groupby-bar';
-import { MemberAmountTable } from '../member-amount-table';
 import { StackHorizontalBarChart } from '../stack-horizontal-bar-chart';
 import { TotalExpenseCard } from '../total-expense-card';
 import type { PanelProps } from './types';
@@ -63,6 +63,8 @@ export function SummaryPanel({ user, group }: PanelProps) {
 					.filter((split) => split.expenseId === expense.id)
 					.map((split) => ({
 						...convert(expense.currency, split.amount),
+						id: split.id,
+						notes: expense.notes,
 						category: expense.category,
 						paidOn: expense.paidOn,
 						paidByMemberId: expense.paidByMemberId,
@@ -91,31 +93,31 @@ export function SummaryPanel({ user, group }: PanelProps) {
 	}
 
 	return (
-		<div className="flex flex-col gap-3 p-3">
-			<TextField
-				select
-				label="Member"
-				value={selectedMemberId}
-				onChange={(event) => setSelectedMemberId(event.target.value)}
-				fullWidth
-				size="small"
-				className="mt-1"
-			>
-				<MenuItem key={currentUser.hashedId} value={currentUser.hashedId}>
-					{currentUser.name}
-				</MenuItem>
-				{members
-					.filter((member) => member.id !== currentUser.hashedId)
-					.map((member) => (
-						<MenuItem key={member.id} value={member.id}>
-							{member.name}
-						</MenuItem>
-					))}
-			</TextField>
-
-			<CurrencySelect conversion={conversion} />
-
+		<div className="flex flex-col gap-10 p-3">
 			<div className="flex flex-col gap-3">
+				<TextField
+					select
+					label="Member"
+					value={selectedMemberId}
+					onChange={(event) => setSelectedMemberId(event.target.value)}
+					fullWidth
+					size="small"
+					className="mt-1"
+				>
+					<MenuItem key={currentUser.hashedId} value={currentUser.hashedId}>
+						{currentUser.name}
+					</MenuItem>
+					{members
+						.filter((member) => member.id !== currentUser.hashedId)
+						.map((member) => (
+							<MenuItem key={member.id} value={member.id}>
+								{member.name}
+							</MenuItem>
+						))}
+				</TextField>
+
+				<CurrencySelect conversion={conversion} />
+
 				<div className="grid grid-cols-2 gap-2">
 					<TotalExpenseCard
 						className="text-secondary"
@@ -158,23 +160,24 @@ export function SummaryPanel({ user, group }: PanelProps) {
 				</div>
 			</div>
 
-			<SectionDivider
-				label={
-					isCurrentUser
-						? 'Who I need to pay'
-						: `Who ${selectedMemberName} needs to pay`
-				}
-			/>
-			<BalanceTable items={mergeMemberBalances(summaries, 'toPayThem')} />
-
-			<SectionDivider
-				label={
-					isCurrentUser
-						? 'Who needs to pay me'
-						: `Who needs to pay ${selectedMemberName}`
-				}
-			/>
-			<BalanceTable items={mergeMemberBalances(summaries, 'toPayMe')} />
+			<div className="flex flex-col gap-3">
+				<BalanceSection
+					label={
+						isCurrentUser
+							? 'Who I need to pay'
+							: `Who ${selectedMemberName} needs to pay`
+					}
+					items={mergeMemberBalances(summaries, 'toPayThem')}
+				/>
+				<BalanceSection
+					label={
+						isCurrentUser
+							? 'Who needs to pay me'
+							: `Who needs to pay ${selectedMemberName}`
+					}
+					items={mergeMemberBalances(summaries, 'toPayMe')}
+				/>
+			</div>
 		</div>
 	);
 }
@@ -212,35 +215,5 @@ function CurrencyChart({
 				}
 			/>
 		</div>
-	);
-}
-
-function BalanceTable({
-	items,
-}: {
-	items: ReturnType<typeof mergeMemberBalances>;
-}) {
-	if (!items.length) {
-		return (
-			<Typography
-				variant="body2"
-				color="textSecondary"
-				className="text-center italic"
-			>
-				No one
-			</Typography>
-		);
-	}
-
-	return <MemberAmountTable items={items} />;
-}
-
-function SectionDivider({ label }: { label: string }) {
-	return (
-		<Divider>
-			<Chip
-				label={<span className="font-grandstander font-light">{label}</span>}
-			/>
-		</Divider>
 	);
 }

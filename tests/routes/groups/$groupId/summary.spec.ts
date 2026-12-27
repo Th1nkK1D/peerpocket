@@ -11,6 +11,12 @@ import {
 	tripGroup,
 } from '../../../mocks/playwright';
 
+const balanceRow = (page: Page, name: string) =>
+	page.locator('.MuiAccordionSummary-root').filter({ hasText: name });
+
+const balanceSplits = (page: Page) =>
+	page.getByRole('region').getByRole('listitem');
+
 test('shows expense totals, category bars, and outstanding balances', async ({
 	page,
 }) => {
@@ -29,7 +35,7 @@ test('shows expense totals, category bars, and outstanding balances', async ({
 	await expect(page.getByText('Transport')).toBeVisible();
 	await expect(page.getByText('Who I need to pay')).toBeVisible();
 	await expect(page.getByText('Who needs to pay me')).toBeVisible();
-	await expect(page.getByRole('cell', { name: 'Bob' })).toBeVisible();
+	await expect(balanceRow(page, 'Bob')).toBeVisible();
 });
 
 test('groups summary by date', async ({ page }) => {
@@ -69,7 +75,53 @@ test('shows summary for another selected member', async ({ page }) => {
 	);
 	await expect(page.getByText("Bob's expense")).toBeVisible();
 	await expect(page.getByText('Who Bob needs to pay')).toBeVisible();
-	await expect(page.getByRole('cell', { name: 'Alice' })).toBeVisible();
+
+	await balanceRow(page, 'Alice').click();
+	await expect(balanceSplits(page)).toHaveText([
+		/Dinner.*30\.00$/,
+		/Cab.*-15\.00$/,
+	]);
+});
+
+test('expands a member to the splits that make up their balance', async ({
+	page,
+}) => {
+	await gotoSeededRoute(
+		page,
+		`/groups/${tripGroup.id}?tab=summary`,
+		buildFullGroupSeed(),
+	);
+
+	const bobRow = balanceRow(page, 'Bob');
+	const splits = balanceSplits(page);
+	await expect(bobRow).toHaveText(/^Bob15\.00$/);
+	await expect(bobRow).toHaveAttribute('aria-expanded', 'false');
+	await expect(splits).toHaveCount(0);
+
+	await bobRow.click();
+	await expect(bobRow).toHaveAttribute('aria-expanded', 'true');
+	await expect(splits).toHaveText([/Dinner.*30\.00$/, /Cab.*-15\.00$/]);
+
+	await bobRow.press('Enter');
+	await expect(splits).toHaveCount(0);
+});
+
+test('expands and collapses every member at once', async ({ page }) => {
+	await gotoSeededRoute(
+		page,
+		`/groups/${tripGroup.id}?tab=summary`,
+		buildFullGroupSeed(),
+	);
+
+	const splits = balanceSplits(page);
+	await balanceRow(page, 'Bob').click();
+	await expect(splits).toHaveCount(2);
+
+	await page.getByRole('button', { name: 'Expand all' }).click();
+	await expect(splits).toHaveCount(3);
+
+	await page.getByRole('button', { name: 'Collapse all' }).click();
+	await expect(splits).toHaveCount(0);
 });
 
 function mixedCurrencySeed({ withUnknown = false } = {}): E2ESeed {
@@ -188,13 +240,16 @@ test('shows mixed currencies separately by default', async ({ page }) => {
 	await expect(page.getByText('฿ Thai Baht')).toBeVisible();
 	await expect(page.getByText('¥ Japanese Yen')).toBeVisible();
 
-	const bobRows = page.getByRole('row').filter({ hasText: 'Bob' });
+	const bobRows = balanceRow(page, 'Bob');
 	await expect(bobRows).toHaveCount(2);
 	await expect(bobRows.nth(0)).toHaveText(/^Bob¥200\.00$/);
 	await expect(bobRows.nth(1)).toHaveText(/^Bob฿50\.0010\.00$/);
 	await expect(
-		page.getByRole('row').filter({ hasText: 'Total' }).nth(1),
+		page.getByText('Total', { exact: true }).nth(1).locator('..'),
 	).toHaveText(/^Total฿50\.0010\.00$/);
+
+	await bobRows.nth(1).click();
+	await expect(balanceSplits(page)).toHaveText([/2024฿50\.00$/, /202410\.00$/]);
 });
 
 test('converts to a currency with fetched and edited rates', async ({
@@ -225,9 +280,7 @@ test('converts to a currency with fetched and edited rates', async ({
 
 	await expect(page.getByText('Converted at custom rates')).toBeVisible();
 	await expect(card(page, 'My expense')).toHaveText(/My expense฿150\.00$/);
-	await expect(
-		page.getByRole('cell', { name: '฿50.00' }).first(),
-	).toBeVisible();
+	await expect(balanceRow(page, 'Bob')).toHaveText(/^Bob฿50\.00$/);
 
 	await page.getByRole('button', { name: 'Conversion rates' }).click();
 	await page.getByRole('button', { name: 'Reset JPY rate' }).click();

@@ -6,6 +6,8 @@ import { compareCurrency } from './currency';
 export type GroupBy = 'category' | 'date';
 
 export type Transaction = {
+	id: string;
+	notes: string;
 	currency: string;
 	category: string;
 	paidOn: number;
@@ -14,12 +16,20 @@ export type Transaction = {
 	amount: number;
 };
 
-type Balance = { key: string; name: string; amount: number };
+export type Amount = { currency: string; amount: number };
+
+type Balance = {
+	key: string;
+	name: string;
+	amount: number;
+	transactions: Transaction[];
+};
 
 export type MemberBalance = {
 	key: string;
 	name: string;
-	amounts: { currency: string; amount: number }[];
+	amounts: Amount[];
+	transactions: Transaction[];
 };
 
 export const groupKeys: Record<GroupBy, (transaction: Transaction) => string> =
@@ -66,13 +76,35 @@ export function mergeMemberBalances(
 ) {
 	const rows = new Map<string, MemberBalance>();
 	for (const { currency, balances } of summaries) {
-		for (const { key, name, amount } of balances[direction]) {
-			const row = rows.get(key) ?? { key, name, amounts: [] };
+		for (const { key, name, amount, transactions } of balances[direction]) {
+			const row = rows.get(key) ?? {
+				key,
+				name,
+				amounts: [],
+				transactions: [],
+			};
 			row.amounts.push({ currency, amount });
+			row.transactions.push(...transactions);
 			rows.set(key, row);
 		}
 	}
 	return [...rows.values()];
+}
+
+export function sortByAmount<T extends { amounts: Amount[] }>(items: T[]) {
+	return [...items].sort(
+		(a, z) => (z.amounts[0]?.amount ?? 0) - (a.amounts[0]?.amount ?? 0),
+	);
+}
+
+export function totalAmounts(items: { amounts: Amount[] }[]): Amount[] {
+	const totals = new Map<string, number>();
+	for (const { currency, amount } of sortByAmount(items).flatMap(
+		(item) => item.amounts,
+	)) {
+		totals.set(currency, (totals.get(currency) ?? 0) + amount);
+	}
+	return [...totals].map(([currency, amount]) => ({ currency, amount }));
 }
 
 function sumAmounts(transactions: Transaction[]) {
@@ -101,6 +133,16 @@ function buildChartData(
 		);
 }
 
+function netTransactions(owed: Transaction[], offsetting: Transaction[]) {
+	return [
+		...owed,
+		...offsetting.map((transaction) => ({
+			...transaction,
+			amount: -transaction.amount,
+		})),
+	].sort((a, z) => z.paidOn - a.paidOn);
+}
+
 function buildBalances(
 	transactions: Transaction[],
 	members: { id: string; name: string }[],
@@ -111,28 +153,30 @@ function buildBalances(
 	for (const { id, name } of members) {
 		if (id === memberId) continue;
 
-		const iPaidThem = sumAmounts(
-			transactions.filter(
-				(transaction) =>
-					transaction.paidByMemberId === memberId &&
-					transaction.memberId === id,
-			),
+		const forThem = transactions.filter(
+			(transaction) =>
+				transaction.paidByMemberId === memberId && transaction.memberId === id,
 		);
-		const theyPaidMe = sumAmounts(
-			transactions.filter(
-				(transaction) =>
-					transaction.paidByMemberId === id &&
-					transaction.memberId === memberId,
-			),
+		const forMe = transactions.filter(
+			(transaction) =>
+				transaction.paidByMemberId === id && transaction.memberId === memberId,
 		);
+		const iPaidThem = sumAmounts(forThem);
+		const theyPaidMe = sumAmounts(forMe);
 
 		if (iPaidThem > theyPaidMe) {
-			balances.toPayMe.push({ key: id, name, amount: iPaidThem - theyPaidMe });
+			balances.toPayMe.push({
+				key: id,
+				name,
+				amount: iPaidThem - theyPaidMe,
+				transactions: netTransactions(forThem, forMe),
+			});
 		} else if (iPaidThem < theyPaidMe) {
 			balances.toPayThem.push({
 				key: id,
 				name,
 				amount: theyPaidMe - iPaidThem,
+				transactions: netTransactions(forMe, forThem),
 			});
 		}
 	}
