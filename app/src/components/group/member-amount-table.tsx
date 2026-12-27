@@ -8,7 +8,7 @@ import {
 import type { ComponentProps } from 'react';
 
 import { formatAmount } from '../../utils/currency';
-import { type Amount, sortByAmount, totalAmounts } from '../../utils/summary';
+import { type Amount, sortByName, totalAmounts } from '../../utils/summary';
 
 interface MemberAmountTableProps {
 	currentUserKey?: string;
@@ -32,7 +32,7 @@ export function MemberAmountTable({
 				</TableRow>
 			</TableHead>
 			<TableBody>
-				{sortByAmount(items).map((item) => {
+				{sortByName(items).map((item) => {
 					const className =
 						currentUserKey === item.key ? 'text-secondary' : undefined;
 					return (

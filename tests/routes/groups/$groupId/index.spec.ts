@@ -18,7 +18,7 @@ test('redirects the bare group route to expenses', async ({ page }) => {
 test('scrolls to the panel of the selected bottom tab', async ({ page }) => {
 	await gotoSeededRoute(page, `/groups/${tripGroup.id}`, buildFullGroupSeed());
 
-	await page.getByRole('button', { name: 'Members' }).click();
+	await page.getByRole('button', { name: 'Members', exact: true }).click();
 
 	await expect(page).toHaveURL(/tab=members/);
 	await expect(

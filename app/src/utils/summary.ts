@@ -125,11 +125,11 @@ export function listGroupDebts(
 	);
 }
 
-function sortByName<T extends { name: string }>(items: T[]) {
-	return [...items].sort((a, z) => a.name.localeCompare(z.name));
+export function sortByName<T extends { name?: string }>(items: T[]) {
+	return [...items].sort((a, z) => (a.name ?? '').localeCompare(z.name ?? ''));
 }
 
-export function sortByAmount<T extends { amounts: Amount[] }>(items: T[]) {
+function sortByAmount<T extends { amounts: Amount[] }>(items: T[]) {
 	return [...items].sort(
 		(a, z) => (z.amounts[0]?.amount ?? 0) - (a.amounts[0]?.amount ?? 0),
 	);

@@ -13,6 +13,7 @@ import { GROUP_STORE_PREFIX, setupGroupStore } from '../../stores/group';
 import { currencySymbol, lastCurrency } from '../../utils/currency';
 import { formatDecimal, roundToTwoDecimal } from '../../utils/format';
 import { idHelper } from '../../utils/id';
+import { sortByName } from '../../utils/summary';
 
 const SMALLEST_FRACTION = 0.01;
 
@@ -59,7 +60,7 @@ export const Route = createFileRoute('/groups/expense')({
 function RouteComponent() {
 	const { user, group, groupId, expenseId, expense } = Route.useLoaderData();
 	const currentUser = user.useValues();
-	const members = group.useTableRows('members');
+	const members = group.useTableRows('members', sortByName);
 	const splits = group.useTableRows('splits');
 	const groupName = user.getRow('groups', groupId)?.name ?? 'Add Expense';
 	const existingSplits = expenseId

@@ -28,13 +28,18 @@ async function selectMember(page: Page, name: string) {
 test('shows group totals and who needs to pay whom for everyone', async ({
 	page,
 }) => {
-	await gotoSeededRoute(
-		page,
-		`/groups/${tripGroup.id}?tab=summary`,
-		buildFullGroupSeed(),
-	);
+	const seed = buildFullGroupSeed();
+	seed.groups![0]!.members!.reverse();
+	await gotoSeededRoute(page, `/groups/${tripGroup.id}?tab=summary`, seed);
 
-	await selectMember(page, 'Everyone');
+	await page.getByRole('combobox', { name: 'Summary for' }).click();
+	await expect(page.getByRole('option')).toHaveText([
+		'Everyone',
+		'Alice',
+		'Bob',
+		'Chloe',
+	]);
+	await page.getByRole('option', { name: 'Everyone' }).click();
 	await expect(card(page, 'expense')).toHaveText([/^Group expense120\.00$/]);
 	await expect(page.getByText('90.00', { exact: true })).toBeVisible();
 	await expect(page.locator('.MuiAccordionSummary-root')).toHaveText([

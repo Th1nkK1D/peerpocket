@@ -26,14 +26,19 @@ test('shows the empty state for groups without expenses', async ({ page }) => {
 });
 
 test('opens expense details', async ({ page }) => {
-	await gotoSeededRoute(
-		page,
-		`/groups/${tripGroup.id}?tab=expenses`,
-		buildFullGroupSeed(),
-	);
+	const seed = buildFullGroupSeed();
+	seed.groups![0]!.splits!.reverse();
+	await gotoSeededRoute(page, `/groups/${tripGroup.id}?tab=expenses`, seed);
 
 	await page.getByText('Dinner').click();
 	await expect(page.getByRole('dialog')).toContainText('Paid by Alice');
+	await expect(page.getByRole('dialog').getByRole('row')).toHaveText([
+		/^Member/,
+		/^Alice/,
+		/^Bob/,
+		/^Chloe/,
+		/^Total/,
+	]);
 	await expect(page.getByRole('button', { name: 'Delete' })).toBeVisible();
 });
 

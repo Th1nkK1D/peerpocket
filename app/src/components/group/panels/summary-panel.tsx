@@ -15,6 +15,7 @@ import {
 	groupKeys,
 	listGroupDebts,
 	mergeMemberBalances,
+	sortByName,
 	summarizeByCurrency,
 	type Transaction,
 } from '../../../utils/summary';
@@ -32,7 +33,7 @@ export function SummaryPanel({ user, group }: PanelProps) {
 
 	const expenses = group.useTableRows('expenses');
 	const splits = group.useTableRows('splits');
-	const members = group.useTableRows('members');
+	const members = group.useTableRows('members', sortByName);
 	const [selection, setSelection] = useState(currentUser.hashedId);
 	const selectedMember = members.find((member) => member.id === selection);
 	const isCurrentUser = selectedMember?.id === currentUser.hashedId;

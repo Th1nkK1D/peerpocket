@@ -40,6 +40,30 @@ test('shows members', async ({ page }) => {
 	).toBeVisible();
 });
 
+test('sorts members by name or joined date', async ({ page }) => {
+	await gotoSeededRoute(page, `/groups/${tripGroup.id}?tab=members`, {
+		user: baseUser,
+		groups: [
+			{
+				...tripGroup,
+				members: [
+					{ id: chloe.id, name: chloe.name, joinedAt: now - 1000 },
+					{ id: baseUser.hashedId, name: baseUser.name, joinedAt: now - 2000 },
+					{ id: bob.id, name: bob.name, joinedAt: now },
+				],
+			},
+		],
+	});
+
+	const members = page.getByRole('listitem').filter({ hasText: 'Joined on' });
+	await expect(page.getByText('3 people')).toBeVisible();
+	await expect(members).toHaveText([/^Alice/, /^Bob/, /^Chloe/]);
+
+	await page.getByRole('button', { name: 'Sort members by' }).click();
+	await page.getByRole('menuitem', { name: 'By joined date' }).click();
+	await expect(members).toHaveText([/^Bob/, /^Chloe/, /^Alice/]);
+});
+
 test('shares group invite link', async ({ page }) => {
 	await gotoSeededRoute(
 		page,

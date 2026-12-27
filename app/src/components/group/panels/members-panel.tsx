@@ -1,9 +1,12 @@
 import {
+	DateRange,
 	DeleteOutlined,
 	Person,
 	PersonAdd,
 	PersonAddAltOutlined,
 	PersonOutlineOutlined,
+	Sort,
+	SortByAlpha,
 } from '@mui/icons-material';
 import {
 	Avatar,
@@ -20,6 +23,7 @@ import {
 	SpeedDialAction,
 	SpeedDialIcon,
 	TextField,
+	Typography,
 } from '@mui/material';
 import dayjs from 'dayjs';
 import { useState } from 'react';
@@ -28,6 +32,7 @@ import {
 	claimPlaceholder,
 	createPlaceholder,
 } from '../../../stores/placeholder';
+import { sortByName } from '../../../utils/summary';
 import { ActionMenu } from '../../ui/action-menu';
 import { FabsContainer } from '../../ui/fabs-container';
 import { GroupSharing } from '../group-sharing';
@@ -35,8 +40,11 @@ import type { PanelProps } from './types';
 
 export function MembersPanel({ user, userGroupInfo, group }: PanelProps) {
 	const currentUser = user.useValues();
+	const [sortBy, setSortBy] = useState<'name' | 'joinedAt'>('name');
 	const members = group.useTableRows('members', (members) =>
-		members.sort((a, z) => z.joinedAt - a.joinedAt),
+		sortBy === 'name'
+			? sortByName(members)
+			: members.sort((a, z) => z.joinedAt - a.joinedAt),
 	);
 	const expenses = group.useTableRows('expenses');
 	const splits = group.useTableRows('splits');
@@ -87,6 +95,29 @@ export function MembersPanel({ user, userGroupInfo, group }: PanelProps) {
 	return (
 		<>
 			<div className="flex flex-1 flex-col">
+				<div className="flex items-center justify-between pt-1 pr-2 pl-4">
+					<Typography variant="overline" color="textSecondary">
+						{members.length} {members.length === 1 ? 'person' : 'people'}
+					</Typography>
+					<ActionMenu
+						items={[
+							{
+								label: 'By name',
+								icon: <SortByAlpha fontSize="small" />,
+								selected: sortBy === 'name',
+								onClick: () => setSortBy('name'),
+							},
+							{
+								label: 'By joined date',
+								icon: <DateRange fontSize="small" />,
+								selected: sortBy === 'joinedAt',
+								onClick: () => setSortBy('joinedAt'),
+							},
+						]}
+						ariaLabel="Sort members by"
+						triggerIcon={<Sort fontSize="small" />}
+					/>
+				</div>
 				{members.map((member) => {
 					const isPlaceholder = member.isPlaceholder === true;
 					return (
