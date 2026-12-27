@@ -1,7 +1,15 @@
-import { Button, InputAdornment, TextField } from '@mui/material';
+import {
+	Button,
+	Checkbox,
+	FormControlLabel,
+	InputAdornment,
+	TextField,
+	Toolbar,
+} from '@mui/material';
 import { useStore } from '@tanstack/react-form';
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
 import dayjs, { type Dayjs } from 'dayjs';
+import { useState } from 'react';
 import * as z from 'zod';
 
 import { MemberName } from '../../components/group/member-name';
@@ -15,8 +23,6 @@ import { currencySymbol, lastCurrency } from '../../utils/currency';
 import { formatDecimal, roundToTwoDecimal } from '../../utils/format';
 import { idHelper } from '../../utils/id';
 import { sortByName } from '../../utils/summary';
-
-const SMALLEST_FRACTION = 0.01;
 
 export const Route = createFileRoute('/groups/expense')({
 	component: RouteComponent,
@@ -126,7 +132,6 @@ function RouteComponent() {
 						name: z.string(),
 						memberId: z.string(),
 						amount: z.number(),
-						isSelected: z.boolean(),
 					}),
 				),
 			}),
@@ -136,7 +141,6 @@ function RouteComponent() {
 				name,
 				memberId: id,
 				amount: splitAmountByMemberId.get(id) ?? 0,
-				isSelected: expenseId ? splitAmountByMemberId.has(id) : true,
 			})),
 		},
 		async onSubmit({ value }) {
@@ -181,61 +185,106 @@ function RouteComponent() {
 		},
 	});
 
+	const [equalSplit, setEqualSplit] = useState<{
+		selectedIds: string[];
+		originalSplits: typeof splitsForm.state.values.splits;
+	} | null>(null);
+
 	function sumSplitsAmount(splits: { amount: number }[]) {
 		return roundToTwoDecimal(splits.reduce((sum, s) => sum + s.amount, 0));
 	}
 
-	function splitSelectionsEqually() {
-		const selectedFields = splitsForm.state.values.splits.filter(
-			(s) => s.isSelected,
-		).length;
+	function emptyMemberIds(splits: { memberId: string; amount: number }[]) {
+		return splits
+			.filter((split) => split.amount === 0)
+			.map((split) => split.memberId);
+	}
 
-		const leftover =
-			detailsForm.store.state.values.amount -
-			sumSplitsAmount(
-				splitsForm.state.values.splits.filter((s) => !s.isSelected),
-			);
-
-		const amount = roundToTwoDecimal(leftover / selectedFields);
-		const unequalFractionShares = Math.round(
-			(leftover - amount * selectedFields) / SMALLEST_FRACTION,
+	function splitLeftoverBetween(selectedIds: string[]) {
+		const originalSplits =
+			equalSplit?.originalSplits ?? splitsForm.state.values.splits;
+		const selectedSplits = originalSplits.filter((split) =>
+			selectedIds.includes(split.memberId),
 		);
-		const unequalPeople = Math.abs(unequalFractionShares);
-		const unequalSharePerPerson = roundToTwoDecimal(
-			amount + (unequalFractionShares / unequalPeople) * SMALLEST_FRACTION,
+		const leftoverCents = Math.round(
+			(detailsForm.state.values.amount - sumSplitsAmount(originalSplits)) * 100,
 		);
+		const baseCents = Math.floor(leftoverCents / selectedSplits.length);
+		const extraCents = leftoverCents % selectedSplits.length;
 
-		splitsForm.state.values.splits.forEach((s, i) => {
-			if (s.isSelected) {
-				splitsForm.replaceFieldValue('splits', i, {
-					...s,
-					amount: i < unequalPeople ? unequalSharePerPerson : amount,
-				});
-			}
-		});
+		splitsForm.setFieldValue(
+			'splits',
+			originalSplits.map((split) => {
+				const index = selectedSplits.indexOf(split);
+				return index === -1
+					? split
+					: {
+							...split,
+							amount: (baseCents + (index < extraCents ? 1 : 0)) / 100,
+						};
+			}),
+		);
+		setEqualSplit({ selectedIds, originalSplits });
 	}
 
-	function setAllSplitSelection(isSelected: boolean) {
-		splitsForm.state.values.splits.forEach((s, i) => {
-			splitsForm.replaceFieldValue('splits', i, {
-				...s,
-				isSelected,
-			});
-		});
+	function cancelEqualSplit() {
+		if (equalSplit) {
+			splitsForm.setFieldValue('splits', equalSplit.originalSplits);
+		}
+		setEqualSplit(null);
 	}
 
-	function resetSplit() {
-		splitsForm.state.values.splits.forEach((s, i) => {
-			splitsForm.replaceFieldValue('splits', i, {
-				...s,
-				amount: 0,
-				isSelected: true,
-			});
-		});
+	function clearSplits() {
+		splitsForm.setFieldValue(
+			'splits',
+			splitsForm.state.values.splits.map((split) => ({ ...split, amount: 0 })),
+		);
 	}
+
+	const selectableIds = emptyMemberIds(equalSplit?.originalSplits ?? []);
 
 	return (
 		<AuthenticatedLayout title={groupName}>
+			{equalSplit ? (
+				<Toolbar
+					variant="dense"
+					disableGutters
+					className="sticky top-0 z-10 -mb-12 shrink-0 bg-secondary px-3 text-secondary-contrast"
+				>
+					<FormControlLabel
+						label="Select all"
+						className="mr-auto"
+						control={
+							<Checkbox
+								className="text-inherit"
+								checked={equalSplit.selectedIds.length === selectableIds.length}
+								indeterminate={
+									equalSplit.selectedIds.length > 0 &&
+									equalSplit.selectedIds.length < selectableIds.length
+								}
+								onChange={(e) =>
+									splitLeftoverBetween(e.target.checked ? selectableIds : [])
+								}
+							/>
+						}
+					/>
+					<Button
+						color="inherit"
+						className="font-normal"
+						onClick={cancelEqualSplit}
+					>
+						Cancel
+					</Button>
+					<Button
+						color="inherit"
+						className="font-bold disabled:text-inherit disabled:opacity-40"
+						disabled={!equalSplit.selectedIds.length}
+						onClick={() => setEqualSplit(null)}
+					>
+						Apply
+					</Button>
+				</Toolbar>
+			) : null}
 			<StepperView {...stepperProps} className="p-3">
 				{activeStep === 0 ? (
 					<form
@@ -326,7 +375,7 @@ function RouteComponent() {
 						className="flex flex-1 flex-col gap-4"
 						onSubmit={(e) => {
 							e.preventDefault();
-							splitsForm.handleSubmit();
+							if (!equalSplit) splitsForm.handleSubmit();
 						}}
 					>
 						<splitsForm.AppField name="splits" mode="array">
@@ -349,25 +398,44 @@ function RouteComponent() {
 												</td>
 											</tr>
 											{field.state.value.map(({ memberId, name }, i) => {
+												const label = (
+													<MemberName
+														name={name}
+														isYou={memberId === currentUser.hashedId}
+													/>
+												);
 												return (
 													<tr key={memberId}>
 														<td>
-															<splitsForm.AppField
-																name={`splits[${i}].isSelected`}
-															>
-																{(subField) => (
-																	<subField.Checkbox
-																		label={
-																			<MemberName
-																				name={name}
-																				isYou={
-																					memberId === currentUser.hashedId
-																				}
-																			/>
-																		}
-																	/>
-																)}
-															</splitsForm.AppField>
+															{equalSplit ? (
+																<FormControlLabel
+																	label={label}
+																	className="mr-0"
+																	disabled={!selectableIds.includes(memberId)}
+																	control={
+																		<Checkbox
+																			color="secondary"
+																			checked={equalSplit.selectedIds.includes(
+																				memberId,
+																			)}
+																			onChange={(e) =>
+																				splitLeftoverBetween(
+																					e.target.checked
+																						? [
+																								...equalSplit.selectedIds,
+																								memberId,
+																							]
+																						: equalSplit.selectedIds.filter(
+																								(id) => id !== memberId,
+																							),
+																				)
+																			}
+																		/>
+																	}
+																/>
+															) : (
+																label
+															)}
 														</td>
 														<td className="pl-4">
 															<splitsForm.AppField name={`splits[${i}].amount`}>
@@ -376,7 +444,19 @@ function RouteComponent() {
 																		fullWidth
 																		variant="standard"
 																		margin="dense"
-																		slotProps={{ input: symbolAdornment }}
+																		disabled={!!equalSplit}
+																		slotProps={{
+																			input: symbolAdornment,
+																			htmlInput: {
+																				'aria-label': name,
+																				className:
+																					equalSplit?.selectedIds.includes(
+																						memberId,
+																					)
+																						? 'text-secondary [-webkit-text-fill-color:currentColor]'
+																						: undefined,
+																			},
+																		}}
 																	/>
 																)}
 															</splitsForm.AppField>
@@ -427,30 +507,26 @@ function RouteComponent() {
 						<splitsForm.Subscribe selector={(state) => state.values.splits}>
 							{(splits) => {
 								const sumSplit = sumSplitsAmount(splits);
-								const willSelectAll =
-									splits.filter((s) => s.isSelected).length / splits.length <=
-									0.5;
 
-								return (
+								return equalSplit ? null : (
 									<>
 										<Button
 											variant="outlined"
 											color="secondary"
-											disabled={!splits.some((s) => s.isSelected)}
-											onClick={splitSelectionsEqually}
+											disabled={
+												sumSplit >= detailsForm.store.state.values.amount ||
+												!emptyMemberIds(splits).length
+											}
+											onClick={() =>
+												splitLeftoverBetween(emptyMemberIds(splits))
+											}
 										>
-											Split selections equally
+											Split leftover equally between…
 										</Button>
 										<Button
-											color="secondary"
-											onClick={() => setAllSplitSelection(willSelectAll)}
-										>
-											Select {willSelectAll ? 'all' : 'none'}
-										</Button>
-										<Button
-											color="secondary"
-											disabled={!sumSplit}
-											onClick={resetSplit}
+											color="inherit"
+											disabled={splits.every((split) => split.amount === 0)}
+											onClick={clearSplits}
 										>
 											Reset
 										</Button>

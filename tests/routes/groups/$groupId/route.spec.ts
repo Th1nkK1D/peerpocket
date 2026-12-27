@@ -5,6 +5,7 @@ import {
 	buildFullGroupSeed,
 	expectOnExpenses,
 	gotoSeededRoute,
+	splitEqually,
 	tripGroup,
 } from '../../../mocks/playwright';
 
@@ -144,7 +145,7 @@ test('merges expenses from two peers via sync union', async ({ browser }) => {
 	await pageA.getByLabel('Total').fill('200');
 	await pageA.getByLabel('Title').fill('Expense A');
 	await pageA.getByRole('button', { name: 'Next' }).click();
-	await pageA.getByRole('button', { name: 'Split selections equally' }).click();
+	await splitEqually(pageA);
 	await pageA.getByRole('button', { name: 'Add' }).click();
 	await expectOnExpenses(pageA, syncGroup.id);
 	await expect(pageA.getByText('Expense A')).toBeVisible();
@@ -154,7 +155,7 @@ test('merges expenses from two peers via sync union', async ({ browser }) => {
 	await pageB.getByLabel('Total').fill('300');
 	await pageB.getByLabel('Title').fill('Expense B');
 	await pageB.getByRole('button', { name: 'Next' }).click();
-	await pageB.getByRole('button', { name: 'Split selections equally' }).click();
+	await splitEqually(pageB);
 	await pageB.getByRole('button', { name: 'Add' }).click();
 	await expectOnExpenses(pageB, syncGroup.id);
 	await expect(pageB.getByText('Expense B')).toBeVisible();

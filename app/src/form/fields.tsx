@@ -2,11 +2,9 @@ import { CalculateOutlined } from '@mui/icons-material';
 import {
 	Autocomplete,
 	Button,
-	FormControlLabel,
 	IconButton,
 	InputAdornment,
 	MenuItem,
-	Checkbox as MuiCheckbox,
 	TextField as MuiTextField,
 } from '@mui/material';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
@@ -94,6 +92,7 @@ function CurrencyField(props: ComponentProps<typeof MuiTextField>) {
 								<IconButton
 									edge="end"
 									size="small"
+									disabled={props.disabled}
 									onClick={(e) => {
 										e.stopPropagation();
 										setCalculatorOpen(true);
@@ -180,27 +179,6 @@ function DateField(props: ComponentProps<typeof DatePicker>) {
 	);
 }
 
-interface CheckboxProps extends ComponentProps<typeof MuiCheckbox> {
-	label: ReactNode;
-}
-
-function Checkbox({ label, ...rest }: CheckboxProps) {
-	const field = useFieldContext<boolean>();
-
-	return (
-		<FormControlLabel
-			control={
-				<MuiCheckbox
-					checked={field.state.value}
-					onChange={(e) => field.handleChange(e.target.checked)}
-					{...rest}
-				/>
-			}
-			label={label}
-		/>
-	);
-}
-
 function SubmitButton(props: ComponentProps<typeof Button>) {
 	const form = useFormContext();
 	const disabled = useStore(
@@ -227,7 +205,6 @@ export const useMuiForm = createFormHook({
 		CurrencyPickerField,
 		SelectField,
 		DateField,
-		Checkbox,
 	},
 	formComponents: {
 		SubmitButton,

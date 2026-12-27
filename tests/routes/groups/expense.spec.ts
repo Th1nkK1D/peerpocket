@@ -7,6 +7,7 @@ import {
 	fillSampleExpense,
 	gotoSeededRoute,
 	readGroupStoreTables,
+	splitEqually,
 	tripGroup,
 } from '../../mocks/playwright';
 
@@ -18,7 +19,7 @@ test('redirects back to groups for unknown group ids', async ({ page }) => {
 	await expect(page).toHaveURL(/\/groups$/);
 });
 
-test('adds a new expense and uses the split controls', async ({ page }) => {
+test('adds a new expense split equally', async ({ page }) => {
 	await gotoSeededRoute(page, `/groups/expense?groupId=${tripGroup.id}`, {
 		user: baseUser,
 		groups: [
@@ -36,21 +37,86 @@ test('adds a new expense and uses the split controls', async ({ page }) => {
 	await expect(page.getByRole('option')).toHaveText(['Alice (you)', 'Bob']);
 	await page.getByRole('option', { name: 'Alice' }).click();
 	await fillSampleExpense(page, { notes: 'Lunch' });
-	await expect(
-		page.getByRole('row').filter({ has: page.getByRole('checkbox') }),
-	).toHaveText([/Alice \(you\)/, /Bob/]);
-	await page.getByRole('button', { name: 'Select none' }).click();
-	await expect(page.getByRole('button', { name: 'Select all' })).toBeVisible();
-	await page.getByRole('button', { name: 'Select all' }).click();
-	await expect(page.getByRole('button', { name: 'Select none' })).toBeVisible();
-	await page.getByRole('button', { name: 'Split selections equally' }).click();
-	await page.getByRole('button', { name: 'Reset' }).click();
-	await page.getByRole('button', { name: 'Split selections equally' }).click();
+	await expect(page.getByRole('row')).toHaveText([
+		/^Total/,
+		/^Alice \(you\)/,
+		/^Bob/,
+		/^Leftover/,
+	]);
+	await splitEqually(page);
 	await page.getByRole('button', { name: 'Add' }).click();
 
 	await expectOnExpenses(page);
 	await expect(page.getByText('Lunch')).toBeVisible();
 	await expect(page.getByText('45.00').first()).toBeVisible();
+});
+
+test('splits the leftover equally between selected members', async ({
+	page,
+}) => {
+	await gotoSeededRoute(
+		page,
+		`/groups/expense?groupId=${tripGroup.id}`,
+		buildFullGroupSeed(),
+	);
+
+	await page.getByLabel('Title').fill('Hotel');
+	await page.getByLabel('Total').fill('200');
+	await page.getByRole('button', { name: 'Next' }).click();
+
+	const button = (name: string) => page.getByRole('button', { name });
+	const checkbox = (name: string) => page.getByRole('checkbox', { name });
+	const bob = page.getByRole('textbox', { name: 'Bob' });
+	async function expectAmounts(amounts: string[]) {
+		for (const [i, name] of ['Alice', 'Bob', 'Chloe'].entries()) {
+			await expect(page.getByRole('textbox', { name })).toHaveValue(
+				amounts[i]!,
+			);
+		}
+	}
+
+	const splitLeftover = button('Split leftover equally between…');
+	await splitLeftover.click();
+	await expect(checkbox('Select all')).toBeChecked();
+	await expectAmounts(['66.67', '66.67', '66.66']);
+	await checkbox('Chloe').uncheck();
+	await expectAmounts(['100', '100', '0']);
+	await button('Cancel').click();
+	await expectAmounts(['0', '0', '0']);
+
+	await bob.fill('250');
+	await expect(splitLeftover).toBeDisabled();
+	await bob.fill('49.99');
+	await splitLeftover.click();
+	await expect(checkbox('Bob')).toBeDisabled();
+	await expect(checkbox('Bob')).not.toBeChecked();
+	await expect(checkbox('Select all')).toBeChecked();
+	await expectAmounts(['75.01', '49.99', '75']);
+	await checkbox('Select all').uncheck();
+	await expectAmounts(['0', '49.99', '0']);
+	await expect(button('Apply')).toBeDisabled();
+	await checkbox('Select all').check();
+	await button('Apply').click();
+	await expect(splitLeftover).toBeDisabled();
+	await expect(button('Add')).toBeEnabled();
+
+	await button('Reset').click();
+	await expectAmounts(['0', '0', '0']);
+	await splitLeftover.click();
+	await checkbox('Chloe').uncheck();
+	await button('Apply').click();
+	await button('Add').click();
+
+	await expectOnExpenses(page);
+	const tables = await readGroupStoreTables(page, tripGroup.id);
+	const [hotelId] = Object.entries(tables.expenses ?? {}).find(
+		([, expense]) => expense.notes === 'Hotel',
+	)!;
+	expect(
+		Object.values(tables.splits ?? {})
+			.filter((split) => split.expenseId === hotelId)
+			.map((split) => split.amount),
+	).toEqual([100, 100]);
 });
 
 test('saves the picked currency and defaults the next expense to it', async ({
@@ -72,7 +138,7 @@ test('saves the picked currency and defaults the next expense to it', async ({
 	await page.getByRole('option', { name: '¥ JPY · Japanese Yen' }).click();
 	await expect(page.getByText('¥', { exact: true })).toBeVisible();
 	await fillSampleExpense(page, { notes: 'Ramen' });
-	await page.getByRole('button', { name: 'Split selections equally' }).click();
+	await splitEqually(page);
 	await page.getByRole('button', { name: 'Add' }).click();
 
 	await expectOnExpenses(page);

@@ -369,6 +369,13 @@ export async function fillSampleExpense(
 	await page.getByRole('button', { name: 'Next' }).click();
 }
 
+export async function splitEqually(page: Page) {
+	await page
+		.getByRole('button', { name: 'Split leftover equally between…' })
+		.click();
+	await page.getByRole('button', { name: 'Apply' }).click();
+}
+
 export async function expectOnExpenses(page: Page, groupId = tripGroup.id) {
 	await page.waitForURL(new RegExp(`/groups/${groupId}[?&]tab=expenses`));
 }
