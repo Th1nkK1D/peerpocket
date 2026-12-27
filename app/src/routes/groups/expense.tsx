@@ -245,6 +245,14 @@ function RouteComponent() {
 							detailsForm.handleSubmit();
 						}}
 					>
+						<detailsForm.AppField name="notes">
+							{(field) => (
+								<field.TextField
+									label="Title"
+									placeholder="e.g. Dinner, taxi to airport"
+								/>
+							)}
+						</detailsForm.AppField>
 						<detailsForm.AppField name="amount">
 							{(field) => (
 								<field.CurrencyField
@@ -266,9 +274,6 @@ function RouteComponent() {
 									label="Category"
 								/>
 							)}
-						</detailsForm.AppField>
-						<detailsForm.AppField name="notes">
-							{(field) => <field.TextField label="Notes" />}
 						</detailsForm.AppField>
 						<detailsForm.AppField name="paidByMemberId">
 							{(field) => (

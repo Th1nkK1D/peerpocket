@@ -55,7 +55,7 @@ export function buildTransactionsCsv({
 	const header = [
 		'Date',
 		'Category',
-		'Notes',
+		'Title',
 		'Amount',
 		'Currency',
 		'Paid by',

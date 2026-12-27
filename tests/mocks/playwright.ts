@@ -365,7 +365,7 @@ export async function fillSampleExpense(
 	values?: { notes?: string },
 ) {
 	await page.getByLabel('Total').fill('90');
-	await page.getByLabel('Notes').fill(values?.notes ?? 'Dinner');
+	await page.getByLabel('Title').fill(values?.notes ?? 'Dinner');
 	await page.getByRole('button', { name: 'Next' }).click();
 }
 

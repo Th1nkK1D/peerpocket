@@ -101,7 +101,7 @@ test('requires a currency for new expenses', async ({ page }) => {
 	await fillSampleExpense(page);
 
 	await expect(page.getByText('Select a currency')).toBeVisible();
-	await expect(page.getByLabel('Notes')).toBeVisible();
+	await expect(page.getByLabel('Title')).toBeVisible();
 });
 
 test('updates the total while typing', async ({ page }) => {
@@ -137,7 +137,7 @@ test('keeps the currency of an edited expense without changing the default', asy
 	await expect(page.getByRole('combobox', { name: 'Currency' })).toHaveValue(
 		'US$ USD · US Dollar',
 	);
-	await page.getByLabel('Notes').fill('Team dinner');
+	await page.getByLabel('Title').fill('Team dinner');
 	await page.getByRole('button', { name: 'Next' }).click();
 	await page.getByRole('button', { name: 'Update' }).click();
 
@@ -159,8 +159,8 @@ test('edits an existing expense', async ({ page }) => {
 	);
 
 	await expect(page.getByLabel('Total')).toHaveValue('90');
-	await expect(page.getByLabel('Notes')).toHaveValue('Dinner');
-	await page.getByLabel('Notes').fill('Team dinner');
+	await expect(page.getByLabel('Title')).toHaveValue('Dinner');
+	await page.getByLabel('Title').fill('Team dinner');
 	await page.getByRole('button', { name: 'Next' }).click();
 	await page.getByRole('button', { name: 'Update' }).click();
 

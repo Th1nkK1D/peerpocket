@@ -142,7 +142,7 @@ test('merges expenses from two peers via sync union', async ({ browser }) => {
 	// Peer A creates expense
 	await pageA.goto(`/groups/expense?groupId=${syncGroup.id}`);
 	await pageA.getByLabel('Total').fill('200');
-	await pageA.getByLabel('Notes').fill('Expense A');
+	await pageA.getByLabel('Title').fill('Expense A');
 	await pageA.getByRole('button', { name: 'Next' }).click();
 	await pageA.getByRole('button', { name: 'Split selections equally' }).click();
 	await pageA.getByRole('button', { name: 'Add' }).click();
@@ -152,7 +152,7 @@ test('merges expenses from two peers via sync union', async ({ browser }) => {
 	// Peer B creates expense
 	await pageB.goto(`/groups/expense?groupId=${syncGroup.id}`);
 	await pageB.getByLabel('Total').fill('300');
-	await pageB.getByLabel('Notes').fill('Expense B');
+	await pageB.getByLabel('Title').fill('Expense B');
 	await pageB.getByRole('button', { name: 'Next' }).click();
 	await pageB.getByRole('button', { name: 'Split selections equally' }).click();
 	await pageB.getByRole('button', { name: 'Add' }).click();
@@ -300,7 +300,7 @@ test('exports group transactions with per-member splits as CSV', async ({
 	const lines = csv.split('\r\n');
 
 	expect(lines[0]).toBe(
-		'Date,Category,Notes,Amount,Currency,Paid by,Chloe,Bob,Alice',
+		'Date,Category,Title,Amount,Currency,Paid by,Chloe,Bob,Alice',
 	);
 	expect(lines[1]).toMatch(
 		new RegExp(`^${date},Transport,Cab,30,,Bob,,15,15$`),
