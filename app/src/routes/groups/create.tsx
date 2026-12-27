@@ -88,7 +88,7 @@ function RouteComponent() {
 						<GroupSharing
 							id={id}
 							name={form.state.values.name}
-							label="To invite your friends, share the QR Code or the link with them. You can also do this later in the group's members tab."
+							label="Share this QR code or link with friends, now or later from the Members tab."
 						/>
 						<StepNavigations>
 							<LinkButton to="/groups" replace>

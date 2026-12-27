@@ -137,9 +137,8 @@ function RouteComponent() {
 					</div>
 				) : filter === 'active' ? (
 					<EmptyState icon={<TourTwoTone fontSize="large" />}>
-						No active group yet. Create one or join a friend's. <br />
-						<br />
-						No friends around? No worries, you can invite them later.
+						No active group yet. <br />
+						Create one or join a friend's.
 					</EmptyState>
 				) : (
 					<EmptyState icon={<HourglassFullTwoTone fontSize="large" />}>
@@ -158,8 +157,8 @@ function RouteComponent() {
 						<DialogTitle>Remove {selectedGroup.name}?</DialogTitle>
 						<DialogContent>
 							<DialogContentText>
-								Your data won't be remove from your peer's devices and you can
-								re-join the group anytime.
+								It's only removed from this device. You can rejoin with an
+								invite.
 							</DialogContentText>
 						</DialogContent>
 						<DialogActions>

@@ -85,11 +85,11 @@ export function MembersPanel({ user, userGroupInfo, group }: PanelProps) {
 
 	const removeBlockedReason = selectedMember
 		? selectedMember.id === currentUser.hashedId
-			? 'You cannot remove yourself from the group.'
+			? "You can't remove yourself."
 			: expenses.some(
 						(expense) => expense.paidByMemberId === selectedMember.id,
 				  ) || splits.some((split) => split.memberId === selectedMember.id)
-				? 'This member cannot be removed because they are related to an expense or split.'
+				? "They're part of at least one expense."
 				: null
 		: null;
 
@@ -218,7 +218,7 @@ export function MembersPanel({ user, userGroupInfo, group }: PanelProps) {
 					<GroupSharing
 						id={userGroupInfo.id}
 						name={userGroupInfo.name}
-						label="Share the QR Code or the link with your friends"
+						label="Share this QR code or link with friends."
 					/>
 				</DialogContent>
 				<DialogActions>
@@ -236,9 +236,8 @@ export function MembersPanel({ user, userGroupInfo, group }: PanelProps) {
 				<DialogTitle>Add placeholder member</DialogTitle>
 				<DialogContent>
 					<DialogContentText typography="caption">
-						Stands in for someone who hasn't joined the group yet. They can be
-						added to expenses and splits right away, and later claim their place
-						once they join.
+						Split with someone who hasn't joined yet. They can claim this spot
+						later.
 					</DialogContentText>
 					<TextField
 						autoFocus
@@ -279,8 +278,7 @@ export function MembersPanel({ user, userGroupInfo, group }: PanelProps) {
 						</DialogTitle>
 						<DialogContent>
 							<DialogContentText>
-								{removeBlockedReason ??
-									'They can be added back later by sharing the group again.'}
+								{removeBlockedReason ?? 'You can invite them back later.'}
 							</DialogContentText>
 						</DialogContent>
 						<DialogActions>
@@ -307,9 +305,8 @@ export function MembersPanel({ user, userGroupInfo, group }: PanelProps) {
 						<DialogTitle>Claim as me?</DialogTitle>
 						<DialogContent>
 							<DialogContentText>
-								Are you {claimTarget.name}? This placeholder will be merged into
-								your account, and their share of expenses will be attributed to
-								you. This action can't be undone.
+								{claimTarget.name}'s expenses will become yours. This can't be
+								undone.
 							</DialogContentText>
 						</DialogContent>
 						<DialogActions>

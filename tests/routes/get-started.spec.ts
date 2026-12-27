@@ -57,7 +57,7 @@ test('nudges to install with the reason without blocking sign up', async ({
 
 	const nudge = page.getByTestId('install-nudge');
 	await expect(nudge).toContainText('Install PeerPocket before you start');
-	await expect(nudge).toContainText('can be wiped');
+	await expect(nudge).toContainText('your browser can wipe it');
 	await expect(nudge).toContainText('Look in your browser menu');
 	await expect(nudge).toContainText('Already installed?');
 	await expect(nudge).not.toContainText('invitation');

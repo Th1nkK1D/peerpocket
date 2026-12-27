@@ -147,8 +147,7 @@ function RouteComponent() {
 		<AuthenticatedLayout title="Export Data">
 			<div className="flex flex-1 flex-col gap-4 p-4">
 				<Typography variant="body1" color="textSecondary">
-					Export your data for account recovery, switching devices, or logging
-					in from several places.
+					Back up your data or use it on another device.
 				</Typography>
 
 				<FormControl component="fieldset">
@@ -166,9 +165,8 @@ function RouteComponent() {
 											Identity
 										</Typography>
 										<Typography variant="body2" color="textSecondary">
-											Export only your profile name and key. You will need an
-											invitation to rejoin groups and sync the data back from
-											your peers.
+											Just your name and key. You'll need an invite to get group
+											data back.
 										</Typography>
 									</div>
 								}
@@ -185,8 +183,7 @@ function RouteComponent() {
 											Full Export
 										</Typography>
 										<Typography variant="body2" color="textSecondary">
-											Export everything: your profile, group list, and all group
-											data including members, expenses, and splits.
+											Everything, including your groups and expenses.
 										</Typography>
 									</div>
 								}
@@ -202,17 +199,16 @@ function RouteComponent() {
 							How to import
 						</Typography>
 						<Typography variant="body2" color="textSecondary">
-							On the home page (when logged out or when using a new device),
-							click "Import from file" and select your exported JSON file. The
-							import will replace your current data.
+							Log out or use a new device, then tap "Import your data" and pick
+							this file.
 						</Typography>
 					</div>
 				</div>
 
 				{mode ? (
 					<Alert severity="warning" className="mt-2">
-						Keep this file secret! Anyone who has it can access your PeerPocket
-						identity and data.
+						Keep this file secret! Anyone with it can access your identity and
+						data.
 					</Alert>
 				) : null}
 

@@ -36,12 +36,12 @@ export function InstallNudge({ hasInvite }: InstallNudgeProps) {
 					<AlertTitle>PeerPocket is installed</AlertTitle>
 					<div className="flex flex-col gap-2">
 						<p>
-							Please use the PeerPocket app from your home screen. The browser
-							won't clear your data there on its own.
+							Open it from your home screen, where the browser won't clear your
+							data.
 						</p>
 						<p>
-							It still lives only on this device, so keep a backup with Export
-							data once you're set up.
+							Your data is only on this device, so keep a backup with Export
+							data.
 						</p>
 					</div>
 				</>
@@ -50,13 +50,13 @@ export function InstallNudge({ hasInvite }: InstallNudgeProps) {
 					<AlertTitle>Install PeerPocket before you start</AlertTitle>
 					<div className="flex flex-col gap-2">
 						<p>
-							Your data lives only on this device and can be wiped by your
-							browser without notice.
+							Your data is only on this device, and your browser can wipe it
+							anytime.
 						</p>
 						{ios && (
 							<p>
-								The home screen app can't see data created in the browser, so
-								set up inside the app.
+								Data created in the browser won't carry over, so set up in the
+								app.
 							</p>
 						)}
 						<InstallAction
@@ -65,18 +65,15 @@ export function InstallNudge({ hasInvite }: InstallNudgeProps) {
 							onInstall={install}
 						/>
 						{!canPrompt && (
-							<p>
-								Already installed? Open PeerPocket from your home screen
-								instead.
-							</p>
+							<p>Already installed? Open it from your home screen.</p>
 						)}
 					</div>
 				</>
 			)}
 			{hasInvite && (
 				<p className="mt-2">
-					Your invitation won't carry over. Once you're set up in the app, tap
-					Join, then scan the group QR code or paste the invite link.
+					Your invitation won't carry over. In the app, tap Join to scan or
+					paste it again.
 				</p>
 			)}
 		</Alert>
@@ -104,8 +101,8 @@ function OpenInBrowserAction({ ios }: OpenInBrowserActionProps) {
 	return (
 		<>
 			<p>
-				This in-app browser can't install apps. Use its menu to open this page
-				in {ios ? 'Safari' : 'Chrome'}, or copy the link and paste it there.
+				This browser can't install apps. Use its menu to open this page in{' '}
+				{ios ? 'Safari' : 'Chrome'}, or copy the link.
 			</p>
 			{copyStatus === 'failed' ? (
 				<TextField
@@ -176,7 +173,7 @@ function InstallAction({ ios, canPrompt, onInstall }: InstallActionProps) {
 	return (
 		<p>
 			Look in your browser menu for "Install app", "Add to Home screen" or "Add
-			to Dock", then open PeerPocket from there.
+			to Dock".
 		</p>
 	);
 }

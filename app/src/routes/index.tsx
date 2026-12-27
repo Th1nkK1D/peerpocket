@@ -68,12 +68,12 @@ const steps = [
 	{
 		emoji: '👋',
 		title: 'Open the app, or add it to your home screen',
-		body: 'No sign-up, email, or password needed. Just your name.',
+		body: 'No sign-up, email, or password. Just your name.',
 	},
 	{
 		emoji: '🤝',
 		title: 'Start a group, invite friends',
-		body: "Share an invite, or add placeholders for friends who haven't joined yet.",
+		body: 'Share an invite, or add friends now and let them join later.',
 	},
 	{
 		emoji: '🧾',
@@ -83,7 +83,7 @@ const steps = [
 	{
 		emoji: '🪙',
 		title: 'See who owes whom',
-		body: 'Balances are worked out for you, so settling up takes one look.',
+		body: 'Balances are worked out for you.',
 	},
 ];
 
@@ -109,19 +109,19 @@ const screens = [
 const promises = [
 	{
 		title: 'Your data stays on your devices',
-		body: "There's no account and no copy of your expenses on our side, only anonymous usage counts.",
+		body: 'No account, no copy on our side, only anonymous usage counts.',
 	},
 	{
 		title: 'It syncs straight between friends',
-		body: 'When group members are online together, changes merge automatically. Edits made offline catch up next time.',
+		body: "Changes merge when you're online together. Offline edits catch up later.",
 	},
 	{
 		title: "Even our relay can't read it",
-		body: "Everything is end-to-end encrypted. The relay only passes along data it can't read.",
+		body: 'Everything is end-to-end encrypted.',
 	},
 	{
 		title: 'Free and open source',
-		body: 'Licensed under MIT. Code reviews and contributions are always welcome.',
+		body: 'MIT licensed. Contributions welcome.',
 	},
 ];
 

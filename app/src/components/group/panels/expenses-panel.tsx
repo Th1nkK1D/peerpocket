@@ -86,7 +86,7 @@ export function ExpensesPanel({ user, group, groupId }: PanelProps) {
 			<div className="flex flex-1 flex-col">
 				{expenseByGroups.length === 0 ? (
 					<EmptyState icon={<ShoppingBasketTwoTone fontSize="large" />}>
-						No expenses yet. Add your first one whenever you're ready!
+						No expenses yet. Add your first one!
 					</EmptyState>
 				) : (
 					<>
@@ -259,20 +259,16 @@ export function ExpensesPanel({ user, group, groupId }: PanelProps) {
 					<DialogContentText>
 						{expensePendingDelete ? (
 							<>
-								You are about to delete{' '}
 								<strong>
 									{expensePendingDelete.expense.notes ||
 										expensePendingDelete.expense.category}
 								</strong>{' '}
-								for{' '}
-								<strong>
-									{formatAmount(
-										expensePendingDelete.expense.amount,
-										expensePendingDelete.expense.currency,
-									)}
-								</strong>
-								. This expense will be deleted for everyone in the group. Are
-								you sure?
+								(
+								{formatAmount(
+									expensePendingDelete.expense.amount,
+									expensePendingDelete.expense.currency,
+								)}
+								) will be deleted for everyone.
 							</>
 						) : null}
 					</DialogContentText>

@@ -19,9 +19,7 @@ test('shows the empty state for groups without expenses', async ({ page }) => {
 	});
 
 	await expect(
-		page.getByText(
-			"No expenses yet. Add your first one whenever you're ready!",
-		),
+		page.getByText('No expenses yet. Add your first one!'),
 	).toBeVisible();
 });
 
@@ -103,7 +101,7 @@ test('deletes an expense', async ({ page }) => {
 	await page.getByText('Dinner').click();
 	await page.getByRole('button', { name: 'Delete' }).click();
 	await expect(page.getByRole('dialog')).toContainText(
-		'You are about to delete',
+		'Dinner (90.00) will be deleted for everyone.',
 	);
 	await page.getByRole('button', { name: 'Yes, delete it' }).click();
 

@@ -147,15 +147,14 @@ export function AccountMenu({ userStore }: Props) {
 				<DialogTitle id={dialogTitleId}>Log out?</DialogTitle>
 				<DialogContent>
 					<DialogContentText>
-						Logging out will erase all data stored on this device. If you might
-						need your data later, consider{' '}
+						This erases all data on this device.{' '}
 						<Link
 							href="/groups/export"
 							onClick={() => setLogoutDialogOpen(false)}
 						>
-							exporting your data
+							Export your data
 						</Link>{' '}
-						first.
+						first if you might need it later.
 					</DialogContentText>
 				</DialogContent>
 				<DialogActions>

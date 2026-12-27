@@ -139,8 +139,8 @@ export function ImportFlow({ onImportSuccess }: ImportFlowProps) {
 									</div>
 									{!pendingImport.isFull && (
 										<Alert severity="info" className="mt-2">
-											You will need an invitation to rejoin groups and sync the
-											data back from your peers.
+											Group data isn't included. You'll need an invite to get it
+											back.
 										</Alert>
 									)}
 									{pendingImport.isFull && (

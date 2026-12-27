@@ -48,13 +48,10 @@ export function SaveIdentityDialog({
 				<DialogContentText component="div">
 					<div className="flex flex-col gap-4">
 						<div>
-							We recommend saving your identity data for account recovery. If
-							you lose access to this device, you can use this file to restore
-							your identity and rejoin your groups.
+							If you lose this device, this file lets you log back in as you.
 						</div>
 						<Alert severity="info">
-							This file contains only your identity. You will need an invitation
-							to rejoin groups and sync the data back from your peers.
+							Group data isn't included. You'll need an invite to get it back.
 						</Alert>
 					</div>
 				</DialogContentText>

@@ -46,8 +46,7 @@ export function InviteLinkDialog({ open, onClose, onJoin }: Props) {
 				<DialogTitle>Paste invite link</DialogTitle>
 				<DialogContent className="flex flex-col gap-3">
 					<DialogContentText>
-						We couldn't read an invite from your clipboard. Paste the group
-						invite link here instead.
+						No invite found in your clipboard. Paste it here.
 					</DialogContentText>
 					<form.AppField name="link">
 						{(field) => <field.TextField label="Invite link" fullWidth />}

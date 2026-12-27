@@ -107,7 +107,7 @@ test('shows delete guardrails for members tied to expenses', async ({
 	await clickMemberAction(page, bob.name, 'Remove');
 	await expect(page.getByRole('dialog')).toContainText('Cannot remove Bob');
 	await expect(page.getByRole('dialog')).toContainText(
-		'This member cannot be removed because they are related to an expense or split.',
+		"They're part of at least one expense.",
 	);
 	await page.getByRole('button', { name: 'Close' }).click();
 });
@@ -122,7 +122,7 @@ test('shows delete guardrails for members tied to splits', async ({ page }) => {
 	await clickMemberAction(page, chloe.name, 'Remove');
 	await expect(page.getByRole('dialog')).toContainText('Cannot remove Chloe');
 	await expect(page.getByRole('dialog')).toContainText(
-		'This member cannot be removed because they are related to an expense or split.',
+		"They're part of at least one expense.",
 	);
 	await page.getByRole('button', { name: 'Close' }).click();
 });
@@ -229,7 +229,7 @@ test('blocks removing placeholder tied to expense refs', async ({ page }) => {
 	await clickMemberAction(page, 'Dan', 'Remove');
 	await expect(page.getByRole('dialog')).toContainText('Cannot remove Dan');
 	await expect(page.getByRole('dialog')).toContainText(
-		'This member cannot be removed because they are related to an expense or split.',
+		"They're part of at least one expense.",
 	);
 	await page.getByRole('button', { name: 'Close' }).click();
 });
