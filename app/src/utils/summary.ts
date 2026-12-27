@@ -28,6 +28,7 @@ type Balance = {
 export type MemberBalance = {
 	key: string;
 	name: string;
+	creditorName?: string;
 	amounts: Amount[];
 	transactions: Transaction[];
 };
@@ -39,6 +40,20 @@ export const groupKeys: Record<GroupBy, (transaction: Transaction) => string> =
 	};
 
 /** Splits transactions per currency, with `firstCurrency` leading and no-currency last. */
+function groupByCurrency(
+	transactions: Transaction[],
+	firstCurrency: string | null,
+) {
+	return groups(transactions, (transaction) => transaction.currency).sort(
+		([a], [z]) =>
+			a === firstCurrency
+				? -1
+				: z === firstCurrency
+					? 1
+					: compareCurrency(a, z),
+	);
+}
+
 export function summarizeByCurrency(
 	transactions: Transaction[],
 	{
@@ -53,25 +68,19 @@ export function summarizeByCurrency(
 		members: { id: string; name: string }[];
 	},
 ) {
-	return groups(transactions, (transaction) => transaction.currency)
-		.sort(([a], [z]) =>
-			a === firstCurrency
-				? -1
-				: z === firstCurrency
-					? 1
-					: compareCurrency(a, z),
-		)
-		.map(([currency, currencyTransactions]) => ({
+	return groupByCurrency(transactions, firstCurrency).map(
+		([currency, currencyTransactions]) => ({
 			currency,
 			chartData: buildChartData(currencyTransactions, groupBy, memberId),
 			balances: buildBalances(currencyTransactions, members, memberId),
-		}));
+		}),
+	);
 }
 
 export type CurrencySummary = ReturnType<typeof summarizeByCurrency>[number];
 
 export function mergeMemberBalances(
-	summaries: CurrencySummary[],
+	summaries: Pick<CurrencySummary, 'currency' | 'balances'>[],
 	direction: 'toPayThem' | 'toPayMe',
 ) {
 	const rows = new Map<string, MemberBalance>();
@@ -88,7 +97,36 @@ export function mergeMemberBalances(
 			rows.set(key, row);
 		}
 	}
-	return [...rows.values()];
+	return sortByAmount([...rows.values()]);
+}
+
+export function listGroupDebts(
+	transactions: Transaction[],
+	members: { id: string; name: string }[],
+	firstCurrency: string | null,
+): MemberBalance[] {
+	const currencies = groupByCurrency(transactions, firstCurrency);
+
+	return sortByName(members).flatMap((debtor) =>
+		sortByName(
+			mergeMemberBalances(
+				currencies.map(([currency, currencyTransactions]) => ({
+					currency,
+					balances: buildBalances(currencyTransactions, members, debtor.id),
+				})),
+				'toPayThem',
+			),
+		).map((creditor) => ({
+			...creditor,
+			key: `${debtor.id}-${creditor.key}`,
+			name: debtor.name,
+			creditorName: creditor.name,
+		})),
+	);
+}
+
+function sortByName<T extends { name: string }>(items: T[]) {
+	return [...items].sort((a, z) => a.name.localeCompare(z.name));
 }
 
 export function sortByAmount<T extends { amounts: Amount[] }>(items: T[]) {
@@ -128,7 +166,7 @@ function buildChartData(
 		}))
 		.sort((a, z) =>
 			groupBy === 'category'
-				? z.myTotal - a.myTotal
+				? z.myTotal - a.myTotal || z.groupTotal - a.groupTotal
 				: z.category.localeCompare(a.category),
 		);
 }

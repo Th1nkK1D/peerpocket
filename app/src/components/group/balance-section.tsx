@@ -1,4 +1,9 @@
-import { ExpandMore, UnfoldLess, UnfoldMore } from '@mui/icons-material';
+import {
+	ArrowForward,
+	ExpandMore,
+	UnfoldLess,
+	UnfoldMore,
+} from '@mui/icons-material';
 import {
 	Accordion,
 	AccordionDetails,
@@ -11,11 +16,7 @@ import { useId, useState } from 'react';
 import { categoryNameEmojiMap } from '../../constants/expense';
 import { formatAmount } from '../../utils/currency';
 import { formatRelativeDay } from '../../utils/format';
-import {
-	type MemberBalance,
-	sortByAmount,
-	totalAmounts,
-} from '../../utils/summary';
+import { type MemberBalance, totalAmounts } from '../../utils/summary';
 import { AmountLines } from './member-amount-table';
 
 interface BalanceSectionProps {
@@ -51,7 +52,7 @@ export function BalanceSection({ label, items }: BalanceSectionProps) {
 					</IconButton>
 				) : null}
 			</div>
-			{sortByAmount(items).map((item) => (
+			{items.map((item) => (
 				<Accordion
 					key={item.key}
 					expanded={openKeys.includes(item.key)}
@@ -75,7 +76,19 @@ export function BalanceSection({ label, items }: BalanceSectionProps) {
 						className="flex-row-reverse gap-1 px-3 hover:bg-action-hover"
 						classes={{ content: 'justify-between gap-2 text-[1rem]' }}
 					>
-						<div>{item.name}</div>
+						<div className="flex flex-wrap items-center gap-1">
+							{item.name}
+							{item.creditorName ? (
+								<>
+									<ArrowForward
+										titleAccess="needs to pay"
+										color="action"
+										className="text-base"
+									/>
+									{item.creditorName}
+								</>
+							) : null}
+						</div>
 						<div className="text-right">
 							<AmountLines amounts={item.amounts} />
 						</div>

@@ -17,6 +17,32 @@ const balanceRow = (page: Page, name: string) =>
 const balanceSplits = (page: Page) =>
 	page.getByRole('region').getByRole('listitem');
 
+async function selectMember(page: Page, name: string) {
+	await page.getByRole('combobox', { name: 'Summary for' }).click();
+	await page.getByRole('option', { name }).click();
+	await expect(
+		page.getByRole('combobox', { name: 'Summary for' }),
+	).toContainText(name);
+}
+
+test('shows group totals and who needs to pay whom for everyone', async ({
+	page,
+}) => {
+	await gotoSeededRoute(
+		page,
+		`/groups/${tripGroup.id}?tab=summary`,
+		buildFullGroupSeed(),
+	);
+
+	await selectMember(page, 'Everyone');
+	await expect(card(page, 'expense')).toHaveText([/^Group expense120\.00$/]);
+	await expect(page.getByText('90.00', { exact: true })).toBeVisible();
+	await expect(page.locator('.MuiAccordionSummary-root')).toHaveText([
+		/^Bob\s*needs to pay\s*Alice15\.00$/,
+		/^Chloe\s*needs to pay\s*Alice30\.00$/,
+	]);
+});
+
 test('shows expense totals, category bars, and outstanding balances', async ({
 	page,
 }) => {
@@ -26,9 +52,9 @@ test('shows expense totals, category bars, and outstanding balances', async ({
 		buildFullGroupSeed(),
 	);
 
-	await expect(page.getByRole('combobox', { name: 'Member' })).toContainText(
-		'Alice',
-	);
+	await expect(
+		page.getByRole('combobox', { name: 'Summary for' }),
+	).toContainText('Alice');
 	await expect(page.getByText('My expense')).toBeVisible();
 	await expect(page.getByText('Group expense')).toBeVisible();
 	await expect(page.getByText('Food')).toBeVisible();
@@ -67,12 +93,7 @@ test('shows summary for another selected member', async ({ page }) => {
 		buildFullGroupSeed(),
 	);
 
-	await page.getByRole('combobox', { name: 'Member' }).click();
-	await page.getByRole('option', { name: 'Bob' }).click();
-
-	await expect(page.getByRole('combobox', { name: 'Member' })).toContainText(
-		'Bob',
-	);
+	await selectMember(page, 'Bob');
 	await expect(page.getByText("Bob's expense")).toBeVisible();
 	await expect(page.getByText('Who Bob needs to pay')).toBeVisible();
 
@@ -250,6 +271,12 @@ test('shows mixed currencies separately by default', async ({ page }) => {
 
 	await bobRows.nth(1).click();
 	await expect(balanceSplits(page)).toHaveText([/2024฿50\.00$/, /202410\.00$/]);
+
+	await selectMember(page, 'Everyone');
+	await expect(page.locator('.MuiAccordionSummary-root')).toHaveText([
+		/^Alice\s*needs to pay\s*Bob¥200\.00$/,
+		/^Bob\s*needs to pay\s*Alice฿50\.0010\.00$/,
+	]);
 });
 
 test('converts to a currency with fetched and edited rates', async ({

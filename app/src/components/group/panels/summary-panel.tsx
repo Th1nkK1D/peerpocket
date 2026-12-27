@@ -1,5 +1,5 @@
 import { MenuItem, TextField, Typography } from '@mui/material';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { categoryNameEmojiMap } from '../../../constants/expense';
 import { useCurrencyConversion } from '../../../hooks/currency-conversion';
@@ -13,6 +13,7 @@ import {
 	type CurrencySummary,
 	type GroupBy,
 	groupKeys,
+	listGroupDebts,
 	mergeMemberBalances,
 	summarizeByCurrency,
 	type Transaction,
@@ -24,33 +25,17 @@ import { StackHorizontalBarChart } from '../stack-horizontal-bar-chart';
 import { TotalExpenseCard } from '../total-expense-card';
 import type { PanelProps } from './types';
 
+const EVERYONE = 'everyone';
+
 export function SummaryPanel({ user, group }: PanelProps) {
 	const currentUser = user.useValues();
 
 	const expenses = group.useTableRows('expenses');
 	const splits = group.useTableRows('splits');
 	const members = group.useTableRows('members');
-	const [selectedMemberId, setSelectedMemberId] = useState(
-		currentUser.hashedId,
-	);
-
-	useEffect(() => {
-		if (members.some((member) => member.id === selectedMemberId)) return;
-
-		setSelectedMemberId(
-			members.find((member) => member.id === currentUser.hashedId)?.id ??
-				members[0]?.id ??
-				currentUser.hashedId,
-		);
-	}, [currentUser.hashedId, members, selectedMemberId]);
-
-	const selectedMember = members.find(
-		(member) => member.id === selectedMemberId,
-	);
-	const isCurrentUser = selectedMemberId === currentUser.hashedId;
-	const selectedMemberName = isCurrentUser
-		? 'you'
-		: (selectedMember?.name ?? 'selected member');
+	const [selection, setSelection] = useState(currentUser.hashedId);
+	const selectedMember = members.find((member) => member.id === selection);
+	const isCurrentUser = selectedMember?.id === currentUser.hashedId;
 
 	const [groupBy, setGroupBy] = useState<GroupBy>('category');
 	const conversion = useCurrencyConversion(expenses);
@@ -79,10 +64,10 @@ export function SummaryPanel({ user, group }: PanelProps) {
 			summarizeByCurrency(transactions, {
 				firstCurrency: target,
 				groupBy,
-				memberId: selectedMemberId,
+				memberId: selectedMember?.id,
 				members,
 			}),
-		[transactions, target, groupBy, selectedMemberId, members],
+		[transactions, target, groupBy, selectedMember?.id, members],
 	);
 
 	function totals(field: 'myTotal' | 'groupTotal') {
@@ -97,13 +82,14 @@ export function SummaryPanel({ user, group }: PanelProps) {
 			<div className="flex flex-col gap-3">
 				<TextField
 					select
-					label="Member"
-					value={selectedMemberId}
-					onChange={(event) => setSelectedMemberId(event.target.value)}
+					label="Summary for"
+					value={selectedMember?.id ?? EVERYONE}
+					onChange={(event) => setSelection(event.target.value)}
 					fullWidth
 					size="small"
 					className="mt-1"
 				>
+					<MenuItem value={EVERYONE}>Everyone</MenuItem>
 					<MenuItem key={currentUser.hashedId} value={currentUser.hashedId}>
 						{currentUser.name}
 					</MenuItem>
@@ -118,14 +104,18 @@ export function SummaryPanel({ user, group }: PanelProps) {
 
 				<CurrencySelect conversion={conversion} />
 
-				<div className="grid grid-cols-2 gap-2">
-					<TotalExpenseCard
-						className="text-secondary"
-						label={
-							isCurrentUser ? 'My expense' : `${selectedMemberName}'s expense`
-						}
-						totals={totals('myTotal')}
-					/>
+				<div className="grid auto-cols-fr grid-flow-col gap-2">
+					{selectedMember ? (
+						<TotalExpenseCard
+							className="text-secondary"
+							label={
+								isCurrentUser
+									? 'My expense'
+									: `${selectedMember.name}'s expense`
+							}
+							totals={totals('myTotal')}
+						/>
+					) : null}
 					<TotalExpenseCard
 						className="opacity-70"
 						label="Group expense"
@@ -149,6 +139,7 @@ export function SummaryPanel({ user, group }: PanelProps) {
 								key={summary.currency}
 								summary={summary}
 								groupBy={groupBy}
+								groupOnly={!selectedMember}
 								label={
 									summaries.length > 1
 										? currencyLabel(summary.currency, target)
@@ -161,22 +152,31 @@ export function SummaryPanel({ user, group }: PanelProps) {
 			</div>
 
 			<div className="flex flex-col gap-3">
-				<BalanceSection
-					label={
-						isCurrentUser
-							? 'Who I need to pay'
-							: `Who ${selectedMemberName} needs to pay`
-					}
-					items={mergeMemberBalances(summaries, 'toPayThem')}
-				/>
-				<BalanceSection
-					label={
-						isCurrentUser
-							? 'Who needs to pay me'
-							: `Who needs to pay ${selectedMemberName}`
-					}
-					items={mergeMemberBalances(summaries, 'toPayMe')}
-				/>
+				{selectedMember ? (
+					<>
+						<BalanceSection
+							label={
+								isCurrentUser
+									? 'Who I need to pay'
+									: `Who ${selectedMember.name} needs to pay`
+							}
+							items={mergeMemberBalances(summaries, 'toPayThem')}
+						/>
+						<BalanceSection
+							label={
+								isCurrentUser
+									? 'Who needs to pay me'
+									: `Who needs to pay ${selectedMember.name}`
+							}
+							items={mergeMemberBalances(summaries, 'toPayMe')}
+						/>
+					</>
+				) : (
+					<BalanceSection
+						label="Who needs to pay whom"
+						items={listGroupDebts(transactions, members, target)}
+					/>
+				)}
 			</div>
 		</div>
 	);
@@ -192,10 +192,12 @@ function currencyLabel(currency: string, target: string | null) {
 function CurrencyChart({
 	summary,
 	groupBy,
+	groupOnly,
 	label,
 }: {
 	summary: CurrencySummary;
 	groupBy: GroupBy;
+	groupOnly: boolean;
 	label: string | null;
 }) {
 	return (
@@ -206,6 +208,7 @@ function CurrencyChart({
 				</Typography>
 			) : null}
 			<StackHorizontalBarChart
+				groupOnly={groupOnly}
 				data={summary.chartData}
 				formatValue={(value) => formatAmount(value, summary.currency)}
 				formatLabel={
