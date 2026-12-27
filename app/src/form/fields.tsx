@@ -18,12 +18,7 @@ import {
 	useStore,
 } from '@tanstack/react-form';
 import type { Dayjs } from 'dayjs';
-import {
-	type ComponentProps,
-	type ReactNode,
-	useEffect,
-	useState,
-} from 'react';
+import { type ComponentProps, type ReactNode, useState } from 'react';
 
 import { currencyCodes, currencyName, currencySymbol } from '../utils/currency';
 import { formatDecimal, roundToTwoDecimal } from '../utils/format';
@@ -53,19 +48,19 @@ function TextField(props: ComponentProps<typeof MuiTextField>) {
 	);
 }
 
+function parseAmount(text: string) {
+	return roundToTwoDecimal(+text.replaceAll(',', '') || 0);
+}
+
 function CurrencyField(props: ComponentProps<typeof MuiTextField>) {
 	const field = useFieldContext<number>();
-	const [temporaryValue, setTemporaryValue] = useState<string | null>(null);
+	const [typedText, setTypedText] = useState<string | null>(null);
 	const [calculatorOpen, setCalculatorOpen] = useState(false);
-
-	useEffect(() => {
-		setTemporaryValue(formatDecimal(field.state.value, 0));
-	}, [field.state.value]);
+	const isTypedTextCurrent =
+		typedText !== null && parseAmount(typedText) === field.state.value;
 
 	function handleCalculatorConfirm(value: number) {
-		const rounded = roundToTwoDecimal(value);
-		field.handleChange(rounded);
-		setTemporaryValue(formatDecimal(rounded, 0));
+		field.handleChange(roundToTwoDecimal(value));
 		setCalculatorOpen(false);
 	}
 
@@ -73,21 +68,20 @@ function CurrencyField(props: ComponentProps<typeof MuiTextField>) {
 		<>
 			<MuiTextField
 				name={field.name}
-				value={temporaryValue ?? formatDecimal(field.state.value)}
+				value={
+					isTypedTextCurrent ? typedText : formatDecimal(field.state.value, 0)
+				}
 				error={!field.state.meta.isValid}
 				helperText={field.state.meta.errors.map((e) => e.message).at(0)}
-				onChange={(e) => setTemporaryValue(e.target.value)}
+				onChange={(e) => {
+					setTypedText(e.target.value);
+					field.handleChange(parseAmount(e.target.value));
+				}}
 				onFocus={() => {
-					setTemporaryValue(
-						field.state.value ? formatDecimal(field.state.value, 0) : '',
-					);
+					if (!field.state.value) setTypedText('');
 				}}
 				onBlur={() => {
-					if (temporaryValue) {
-						field.handleChange(
-							roundToTwoDecimal(+temporaryValue.replaceAll(',', '')),
-						);
-					}
+					setTypedText(null);
 					field.handleBlur();
 				}}
 				{...props}

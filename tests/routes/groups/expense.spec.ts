@@ -104,6 +104,25 @@ test('requires a currency for new expenses', async ({ page }) => {
 	await expect(page.getByLabel('Notes')).toBeVisible();
 });
 
+test('updates the total while typing', async ({ page }) => {
+	await gotoSeededRoute(
+		page,
+		`/groups/expense?groupId=${tripGroup.id}`,
+		buildFullGroupSeed(),
+	);
+
+	const total = page.getByLabel('Total');
+	const next = page.getByRole('button', { name: 'Next' });
+	await total.click();
+	await total.pressSequentially('1234.50');
+	await expect(total).toHaveValue('1234.50');
+	await expect(next).toBeEnabled();
+	await total.fill('');
+	await expect(next).toBeDisabled();
+	await total.blur();
+	await expect(total).toHaveValue('0');
+});
+
 test('keeps the currency of an edited expense without changing the default', async ({
 	page,
 }) => {
