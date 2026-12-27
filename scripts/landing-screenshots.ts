@@ -154,7 +154,7 @@ await openAs({ id: 'user-ploy', hashedId: ploy, name: 'Ploy' });
 await openAs({ id: 'user-ben', hashedId: ben, name: 'Ben' });
 const page = await openAs(me);
 
-await page.getByText(/2 peers/).waitFor({ timeout: 30_000 });
+await page.getByText('2 other devices online').waitFor({ timeout: 30_000 });
 await capture(page, 'expenses');
 
 await page.getByText('Summary', { exact: true }).click();
@@ -167,7 +167,7 @@ await page.goto(`${BASE_URL}/groups/expense?groupId=${groupId}`);
 await page.getByLabel('Total').fill('1250');
 await page.getByRole('combobox', { name: 'Category' }).click();
 await page.getByRole('option', { name: 'Food & Drinks' }).click();
-await page.getByLabel('Notes').fill('Riverside dinner');
+await page.getByLabel('Title').fill('Riverside dinner');
 // Let the category menu fade out, then clear the focus and the hover it leaves behind
 await page.waitForTimeout(1_000);
 await page.evaluate(() =>
