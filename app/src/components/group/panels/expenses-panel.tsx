@@ -27,6 +27,7 @@ import { FabsContainer } from '../../ui/fabs-container';
 import { LinkButton, LinkFab } from '../../ui/links';
 import { ExpenseGroupByBar } from '../expense-groupby-bar';
 import { MemberAmountTable } from '../member-amount-table';
+import { MemberName } from '../member-name';
 import type { PanelProps } from './types';
 
 export function ExpensesPanel({ user, group, groupId }: PanelProps) {
@@ -120,6 +121,8 @@ export function ExpensesPanel({ user, group, groupId }: PanelProps) {
 									const otherSplits = relatedSplits.filter(
 										(split) => split.memberId !== currentUser.hashedId,
 									);
+									const isPaidByYou =
+										expense.paidByMemberId === currentUser.hashedId;
 
 									return (
 										<ListItem key={expense.id} disablePadding>
@@ -139,10 +142,12 @@ export function ExpensesPanel({ user, group, groupId }: PanelProps) {
 															{expense.notes || expense.category}
 														</Typography>
 														<Typography className="text-secondary">
-															{formatAmount(
-																yourSplit?.amount ?? 0,
-																expense.currency,
-															)}
+															{yourSplit || isPaidByYou
+																? formatAmount(
+																		yourSplit?.amount ?? 0,
+																		expense.currency,
+																	)
+																: '-'}
 														</Typography>
 													</div>
 													<div className="flex flex-row">
@@ -151,7 +156,7 @@ export function ExpensesPanel({ user, group, groupId }: PanelProps) {
 															color="textSecondary"
 															className="flex-1 font-grandstander font-light"
 														>
-															{expense.paidByMemberId === currentUser.hashedId
+															{isPaidByYou
 																? `${otherSplits.length} ${otherSplits.length === 1 ? 'person owes' : 'people owe'} you`
 																: yourSplit
 																	? `You owe ${memberIdNameMap.get(expense.paidByMemberId)}`
@@ -195,8 +200,16 @@ export function ExpensesPanel({ user, group, groupId }: PanelProps) {
 						<DialogContent dividers>
 							<DialogContentText className="mb-1 text-sm">
 								Paid by{' '}
-								{memberIdNameMap.get(openedExpense.expense.paidByMemberId)} on{' '}
-								{dayjs(openedExpense.expense.paidOn).format('ddd, D MMM YY')}
+								<MemberName
+									name={memberIdNameMap.get(
+										openedExpense.expense.paidByMemberId,
+									)}
+									isYou={
+										openedExpense.expense.paidByMemberId ===
+										currentUser.hashedId
+									}
+								/>{' '}
+								on {dayjs(openedExpense.expense.paidOn).format('ddd, D MMM YY')}
 								{openedExpense.expense.currency
 									? ` in ${currencyName(openedExpense.expense.currency)}`
 									: ''}

@@ -36,6 +36,7 @@ import { sortByName } from '../../../utils/summary';
 import { ActionMenu } from '../../ui/action-menu';
 import { FabsContainer } from '../../ui/fabs-container';
 import { GroupSharing } from '../group-sharing';
+import { MemberName } from '../member-name';
 import type { PanelProps } from './types';
 
 export function MembersPanel({ user, userGroupInfo, group }: PanelProps) {
@@ -164,7 +165,12 @@ export function MembersPanel({ user, userGroupInfo, group }: PanelProps) {
 								</Avatar>
 							</ListItemAvatar>
 							<ListItemText
-								primary={member.name}
+								primary={
+									<MemberName
+										name={member.name}
+										isYou={member.id === currentUser.hashedId}
+									/>
+								}
 								secondary={
 									<span className="font-grandstander font-light">
 										{isPlaceholder

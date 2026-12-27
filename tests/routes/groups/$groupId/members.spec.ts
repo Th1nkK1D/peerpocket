@@ -57,7 +57,7 @@ test('sorts members by name or joined date', async ({ page }) => {
 
 	const members = page.getByRole('listitem').filter({ hasText: 'Joined on' });
 	await expect(page.getByText('3 people')).toBeVisible();
-	await expect(members).toHaveText([/^Alice/, /^Bob/, /^Chloe/]);
+	await expect(members).toHaveText([/^Alice \(you\)/, /^Bob/, /^Chloe/]);
 
 	await page.getByRole('button', { name: 'Sort members by' }).click();
 	await page.getByRole('menuitem', { name: 'By joined date' }).click();

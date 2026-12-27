@@ -18,7 +18,12 @@ import {
 	useStore,
 } from '@tanstack/react-form';
 import type { Dayjs } from 'dayjs';
-import { type ComponentProps, useEffect, useState } from 'react';
+import {
+	type ComponentProps,
+	type ReactNode,
+	useEffect,
+	useState,
+} from 'react';
 
 import { currencyCodes, currencyName, currencySymbol } from '../utils/currency';
 import { formatDecimal, roundToTwoDecimal } from '../utils/format';
@@ -146,7 +151,7 @@ function CurrencyPickerField({ label }: { label: string }) {
 }
 
 interface SelectFieldProps extends ComponentProps<typeof MuiTextField> {
-	options: { label: string; value: string }[];
+	options: { label: ReactNode; value: string }[];
 }
 
 function SelectField({ options, ...textFieldProps }: SelectFieldProps) {
@@ -182,7 +187,7 @@ function DateField(props: ComponentProps<typeof DatePicker>) {
 }
 
 interface CheckboxProps extends ComponentProps<typeof MuiCheckbox> {
-	label: string;
+	label: ReactNode;
 }
 
 function Checkbox({ label, ...rest }: CheckboxProps) {

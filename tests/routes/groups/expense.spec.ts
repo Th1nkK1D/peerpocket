@@ -33,12 +33,12 @@ test('adds a new expense and uses the split controls', async ({ page }) => {
 	});
 
 	await page.getByRole('combobox', { name: 'Paid by' }).click();
-	await expect(page.getByRole('option')).toHaveText(['Alice', 'Bob']);
+	await expect(page.getByRole('option')).toHaveText(['Alice (you)', 'Bob']);
 	await page.getByRole('option', { name: 'Alice' }).click();
 	await fillSampleExpense(page, { notes: 'Lunch' });
 	await expect(
 		page.getByRole('row').filter({ has: page.getByRole('checkbox') }),
-	).toHaveText([/Alice/, /Bob/]);
+	).toHaveText([/Alice \(you\)/, /Bob/]);
 	await page.getByRole('button', { name: 'Select none' }).click();
 	await expect(page.getByRole('button', { name: 'Select all' })).toBeVisible();
 	await page.getByRole('button', { name: 'Select all' }).click();

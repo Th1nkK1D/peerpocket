@@ -29,22 +29,23 @@ test('shows group totals and who needs to pay whom for everyone', async ({
 	page,
 }) => {
 	const seed = buildFullGroupSeed();
-	seed.groups![0]!.members!.reverse();
+	const members = seed.groups![0]!.members!.reverse();
+	members.find(({ id }) => id === bob.id)!.name = 'Aaron';
 	await gotoSeededRoute(page, `/groups/${tripGroup.id}?tab=summary`, seed);
 
 	await page.getByRole('combobox', { name: 'Summary for' }).click();
 	await expect(page.getByRole('option')).toHaveText([
 		'Everyone',
-		'Alice',
-		'Bob',
+		'Aaron',
+		'Alice (you)',
 		'Chloe',
 	]);
 	await page.getByRole('option', { name: 'Everyone' }).click();
 	await expect(card(page, 'expense')).toHaveText([/^Group expense120\.00$/]);
 	await expect(page.getByText('90.00', { exact: true })).toBeVisible();
 	await expect(page.locator('.MuiAccordionSummary-root')).toHaveText([
-		/^Bob\s*needs to pay\s*Alice15\.00$/,
-		/^Chloe\s*needs to pay\s*Alice30\.00$/,
+		/^Aaron\s*needs to pay\s*Alice \(you\)15\.00$/,
+		/^Chloe\s*needs to pay\s*Alice \(you\)30\.00$/,
 	]);
 });
 
@@ -279,8 +280,8 @@ test('shows mixed currencies separately by default', async ({ page }) => {
 
 	await selectMember(page, 'Everyone');
 	await expect(page.locator('.MuiAccordionSummary-root')).toHaveText([
-		/^Alice\s*needs to pay\s*Bob¥200\.00$/,
-		/^Bob\s*needs to pay\s*Alice฿50\.0010\.00$/,
+		/^Alice \(you\)\s*needs to pay\s*Bob¥200\.00$/,
+		/^Bob\s*needs to pay\s*Alice \(you\)฿50\.0010\.00$/,
 	]);
 });
 

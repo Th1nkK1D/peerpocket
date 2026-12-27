@@ -4,6 +4,7 @@ import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
 import dayjs, { type Dayjs } from 'dayjs';
 import * as z from 'zod';
 
+import { MemberName } from '../../components/group/member-name';
 import { AuthenticatedLayout } from '../../components/layout/authenticated-layout';
 import { LinkButton } from '../../components/ui/links';
 import { categories } from '../../constants/expense';
@@ -273,7 +274,12 @@ function RouteComponent() {
 							{(field) => (
 								<field.SelectField
 									options={members.map(({ name, id }) => ({
-										label: name,
+										label: (
+											<MemberName
+												name={name}
+												isYou={id === currentUser.hashedId}
+											/>
+										),
 										value: id,
 									}))}
 									label="Paid by"
@@ -345,7 +351,16 @@ function RouteComponent() {
 																name={`splits[${i}].isSelected`}
 															>
 																{(subField) => (
-																	<subField.Checkbox label={name} />
+																	<subField.Checkbox
+																		label={
+																			<MemberName
+																				name={name}
+																				isYou={
+																					memberId === currentUser.hashedId
+																				}
+																			/>
+																		}
+																	/>
 																)}
 															</splitsForm.AppField>
 														</td>

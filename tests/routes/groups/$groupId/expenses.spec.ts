@@ -34,7 +34,7 @@ test('opens expense details', async ({ page }) => {
 	await expect(page.getByRole('dialog')).toContainText('Paid by Alice');
 	await expect(page.getByRole('dialog').getByRole('row')).toHaveText([
 		/^Member/,
-		/^Alice/,
+		/^Alice \(you\)/,
 		/^Bob/,
 		/^Chloe/,
 		/^Total/,
@@ -55,6 +55,24 @@ test('shows amounts with the expense currency symbol', async ({ page }) => {
 	const dialog = page.getByRole('dialog');
 	await expect(dialog).toContainText('in Japanese Yen');
 	await expect(dialog.getByRole('cell', { name: '¥90.00' })).toBeVisible();
+});
+
+test('shows a dash for expenses the current user has no part in', async ({
+	page,
+}) => {
+	const seed = buildFullGroupSeed();
+	const group = seed.groups![0]!;
+	group.splits = group.splits!.filter(
+		(split) => split.memberId !== baseUser.hashedId,
+	);
+	await gotoSeededRoute(page, `/groups/${tripGroup.id}?tab=expenses`, seed);
+
+	await expect(page.getByRole('button', { name: 'Cab' })).toHaveText(
+		/Cab-Total 30\.00$/,
+	);
+	await expect(page.getByRole('button', { name: 'Dinner' })).toHaveText(
+		/Dinner0\.002 people owe youTotal 90\.00$/,
+	);
 });
 
 test('navigates to edit expense', async ({ page }) => {

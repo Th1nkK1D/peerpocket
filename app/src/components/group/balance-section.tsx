@@ -18,13 +18,19 @@ import { formatAmount } from '../../utils/currency';
 import { formatRelativeDay } from '../../utils/format';
 import { type MemberBalance, totalAmounts } from '../../utils/summary';
 import { AmountLines } from './member-amount-table';
+import { MemberName } from './member-name';
 
 interface BalanceSectionProps {
 	label: string;
 	items: MemberBalance[];
+	currentUserId?: string;
 }
 
-export function BalanceSection({ label, items }: BalanceSectionProps) {
+export function BalanceSection({
+	label,
+	items,
+	currentUserId,
+}: BalanceSectionProps) {
 	const id = useId();
 	const [openKeys, setOpenKeys] = useState<string[]>([]);
 	const allOpen = items.every((item) => openKeys.includes(item.key));
@@ -77,15 +83,21 @@ export function BalanceSection({ label, items }: BalanceSectionProps) {
 						classes={{ content: 'justify-between gap-2 text-[1rem]' }}
 					>
 						<div className="flex flex-wrap items-center gap-1">
-							{item.name}
-							{item.creditorName ? (
+							<MemberName
+								name={item.name}
+								isYou={item.memberId === currentUserId}
+							/>
+							{item.creditor ? (
 								<>
 									<ArrowForward
 										titleAccess="needs to pay"
 										color="action"
 										className="text-base"
 									/>
-									{item.creditorName}
+									<MemberName
+										name={item.creditor.name}
+										isYou={item.creditor.id === currentUserId}
+									/>
 								</>
 							) : null}
 						</div>

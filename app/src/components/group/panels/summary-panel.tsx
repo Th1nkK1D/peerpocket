@@ -22,6 +22,7 @@ import {
 import { BalanceSection } from '../balance-section';
 import { CurrencySelect } from '../currency-select';
 import { ExpenseGroupByBar } from '../expense-groupby-bar';
+import { MemberName } from '../member-name';
 import { StackHorizontalBarChart } from '../stack-horizontal-bar-chart';
 import { TotalExpenseCard } from '../total-expense-card';
 import type { PanelProps } from './types';
@@ -91,16 +92,14 @@ export function SummaryPanel({ user, group }: PanelProps) {
 					className="mt-1"
 				>
 					<MenuItem value={EVERYONE}>Everyone</MenuItem>
-					<MenuItem key={currentUser.hashedId} value={currentUser.hashedId}>
-						{currentUser.name}
-					</MenuItem>
-					{members
-						.filter((member) => member.id !== currentUser.hashedId)
-						.map((member) => (
-							<MenuItem key={member.id} value={member.id}>
-								{member.name}
-							</MenuItem>
-						))}
+					{members.map((member) => (
+						<MenuItem key={member.id} value={member.id}>
+							<MemberName
+								name={member.name}
+								isYou={member.id === currentUser.hashedId}
+							/>
+						</MenuItem>
+					))}
 				</TextField>
 
 				<CurrencySelect conversion={conversion} />
@@ -161,6 +160,7 @@ export function SummaryPanel({ user, group }: PanelProps) {
 									? 'Who I need to pay'
 									: `Who ${selectedMember.name} needs to pay`
 							}
+							currentUserId={currentUser.hashedId}
 							items={mergeMemberBalances(summaries, 'toPayThem')}
 						/>
 						<BalanceSection
@@ -169,12 +169,14 @@ export function SummaryPanel({ user, group }: PanelProps) {
 									? 'Who needs to pay me'
 									: `Who needs to pay ${selectedMember.name}`
 							}
+							currentUserId={currentUser.hashedId}
 							items={mergeMemberBalances(summaries, 'toPayMe')}
 						/>
 					</>
 				) : (
 					<BalanceSection
 						label="Who needs to pay whom"
+						currentUserId={currentUser.hashedId}
 						items={listGroupDebts(transactions, members, target)}
 					/>
 				)}

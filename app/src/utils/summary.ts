@@ -27,8 +27,9 @@ type Balance = {
 
 export type MemberBalance = {
 	key: string;
+	memberId: string;
 	name: string;
-	creditorName?: string;
+	creditor?: { id: string; name: string };
 	amounts: Amount[];
 	transactions: Transaction[];
 };
@@ -88,6 +89,7 @@ export function mergeMemberBalances(
 		for (const { key, name, amount, transactions } of balances[direction]) {
 			const row = rows.get(key) ?? {
 				key,
+				memberId: key,
 				name,
 				amounts: [],
 				transactions: [],
@@ -118,9 +120,10 @@ export function listGroupDebts(
 			),
 		).map((creditor) => ({
 			...creditor,
-			key: `${debtor.id}-${creditor.key}`,
+			key: `${debtor.id}-${creditor.memberId}`,
+			memberId: debtor.id,
 			name: debtor.name,
-			creditorName: creditor.name,
+			creditor: { id: creditor.memberId, name: creditor.name },
 		})),
 	);
 }

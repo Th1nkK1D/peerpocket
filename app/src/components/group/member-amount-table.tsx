@@ -9,6 +9,7 @@ import type { ComponentProps } from 'react';
 
 import { formatAmount } from '../../utils/currency';
 import { type Amount, sortByName, totalAmounts } from '../../utils/summary';
+import { MemberName } from './member-name';
 
 interface MemberAmountTableProps {
 	currentUserKey?: string;
@@ -32,20 +33,19 @@ export function MemberAmountTable({
 				</TableRow>
 			</TableHead>
 			<TableBody>
-				{sortByName(items).map((item) => {
-					const className =
-						currentUserKey === item.key ? 'text-secondary' : undefined;
-					return (
-						<TableRow key={item.key}>
-							<TableCellDensed className={className}>
-								{item.name}
-							</TableCellDensed>
-							<TableCellDensed align="right" className={className}>
-								<AmountLines amounts={item.amounts} />
-							</TableCellDensed>
-						</TableRow>
-					);
-				})}
+				{sortByName(items).map((item) => (
+					<TableRow key={item.key}>
+						<TableCellDensed>
+							<MemberName
+								name={item.name}
+								isYou={currentUserKey === item.key}
+							/>
+						</TableCellDensed>
+						<TableCellDensed align="right">
+							<AmountLines amounts={item.amounts} />
+						</TableCellDensed>
+					</TableRow>
+				))}
 				<TableRow className="italic [&>td]:border-0">
 					<TableCellDensed className="text-secondary">Total</TableCellDensed>
 					<TableCellDensed align="right" className="text-secondary">
