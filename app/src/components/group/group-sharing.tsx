@@ -8,17 +8,20 @@ import {
 	Typography,
 } from '@mui/material';
 import { QRCodeCanvas } from 'qrcode.react';
-import { useMemo, useState } from 'react';
+import { type PropsWithChildren, useMemo, useState } from 'react';
 
 import { createInviteLink } from '../../utils/group-link';
 
 interface GroupSharingProps {
 	id: string;
 	name: string;
-	label: string;
 }
 
-export function GroupSharing({ id, name, label }: GroupSharingProps) {
+export function GroupSharing({
+	id,
+	name,
+	children,
+}: PropsWithChildren<GroupSharingProps>) {
 	const [isCopied, setIsCopied] = useState(false);
 
 	const sharedLink = useMemo(() => createInviteLink({ id, name }), [id, name]);
@@ -29,9 +32,9 @@ export function GroupSharing({ id, name, label }: GroupSharingProps) {
 	}
 
 	return (
-		<div className="flex flex-col gap-3">
+		<div className="flex flex-col gap-3 text-center">
 			<Typography variant="body2" color="textSecondary">
-				{label}
+				Share this QR code or link with friends.
 			</Typography>
 			<Box className="flex flex-col items-center gap-3">
 				<QRCodeCanvas
@@ -61,6 +64,12 @@ export function GroupSharing({ id, name, label }: GroupSharingProps) {
 					},
 				}}
 			/>
+			<div className="flex flex-col items-center gap-1">
+				<Typography variant="caption" color="textSecondary">
+					Keep this group open until your friends have joined.
+				</Typography>
+				{children}
+			</div>
 			<Snackbar
 				open={isCopied}
 				autoHideDuration={4000}

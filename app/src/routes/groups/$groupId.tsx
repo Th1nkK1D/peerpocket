@@ -6,7 +6,6 @@ import StackedBarChartOutlined from '@mui/icons-material/StackedBarChartOutlined
 import {
 	BottomNavigation,
 	BottomNavigationAction,
-	CircularProgress,
 	Paper,
 	Typography,
 } from '@mui/material';
@@ -19,9 +18,14 @@ import { archiveMenuItem } from '../../components/group/archive-menu-item';
 import { ExpensesPanel } from '../../components/group/panels/expenses-panel';
 import { MembersPanel } from '../../components/group/panels/members-panel';
 import { SummaryPanel } from '../../components/group/panels/summary-panel';
+import { PeerSyncStatus } from '../../components/group/peer-sync-status';
 import { AuthenticatedLayout } from '../../components/layout/authenticated-layout';
 import { ActionMenu } from '../../components/ui/action-menu';
-import { GROUP_STORE_PREFIX, setupGroupStore } from '../../stores/group';
+import {
+	ensureSelfMember,
+	GROUP_STORE_PREFIX,
+	setupGroupStore,
+} from '../../stores/group';
 import { formatRelativeDay, safeFileName } from '../../utils/format';
 import { buildTransactionsCsv, downloadCsv } from '../../utils/group-csv';
 import { idHelper } from '../../utils/id';
@@ -70,14 +74,7 @@ export const Route = createFileRoute('/groups/$groupId')({
 		);
 
 		const group = await setupGroupStore(groupStoreId);
-		const hashedId = user.getValue('hashedId') as string;
-
-		if (!group.hasRow('members', hashedId)) {
-			group.setRow('members', hashedId, {
-				name: user.getValue('name') as string,
-				joinedAt: user.getCell('groups', params.groupId, 'joinedAt'),
-			});
-		}
+		ensureSelfMember(group, user, params.groupId);
 
 		return {
 			...context,
@@ -93,9 +90,7 @@ export const Route = createFileRoute('/groups/$groupId')({
 
 function RouteComponent() {
 	const { user, group, userGroupInfo } = Route.useLoaderData();
-	const { onlinePeerCount, isSyncing } = group.usePeerSync();
 	const lastUpdated = group.useLastUpdated();
-	const others = `${onlinePeerCount - 1} ${onlinePeerCount === 2 ? 'other' : 'others'}`;
 	const { groupId } = Route.useParams();
 	const { tab } = Route.useSearch();
 	const navigate = Route.useNavigate();
@@ -215,30 +210,7 @@ function RouteComponent() {
 		>
 			<Paper elevation={1} className="rounded-none">
 				<div className="flex flex-row items-center gap-2 pt-1.5 pr-3 pb-1 pl-4">
-					{isSyncing && onlinePeerCount > 1 ? (
-						<CircularProgress size={8} className="text-success" />
-					) : (
-						<div
-							className={`size-2 shrink-0 rounded-full ${
-								onlinePeerCount === 0
-									? 'bg-error'
-									: onlinePeerCount === 1
-										? 'bg-warning'
-										: 'bg-success'
-							}`}
-						>
-							<div className="size-2 animate-ping rounded-full bg-inherit"></div>
-						</div>
-					)}
-					<Typography variant="caption" color="textSecondary">
-						{onlinePeerCount === 0
-							? 'Offline, will sync later'
-							: onlinePeerCount === 1
-								? 'Only you online'
-								: isSyncing
-									? `Syncing with ${others}`
-									: `${others} online`}
-					</Typography>
+					<PeerSyncStatus group={group} />
 					{lastUpdated ? (
 						<Typography
 							variant="caption"

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { createUserFromLanding } from '../../mocks/playwright';
+import { createUserFromLanding, gotoSeededRoute } from '../../mocks/playwright';
 
 test('creates a group, shows share controls, and navigates from the share step', async ({
 	page,
@@ -25,4 +25,38 @@ test('creates a group, shows share controls, and navigates from the share step',
 
 	await page.getByRole('link', { name: 'Return home' }).click();
 	await expect(page).toHaveURL(/\/groups$/);
+});
+
+test('syncs a joining friend while the share step is still open', async ({
+	page,
+	browser,
+}) => {
+	await createUserFromLanding(page);
+	await page.goto('/groups/create');
+	await page.getByLabel('Group name').fill('Weekend Trip');
+	await page.getByRole('button', { name: 'Create Group' }).click();
+	await expect(page.getByText('Waiting for friends to join')).toBeVisible();
+	const inviteLink = await page.getByRole('textbox').inputValue();
+
+	const friendContext = await browser.newContext();
+	const friendPage = await friendContext.newPage();
+	await gotoSeededRoute(friendPage, inviteLink, {
+		enableRelay: true,
+		user: { id: 'user-bob', hashedId: 'hashed-bob', name: 'Bob' },
+	});
+	await friendPage.getByRole('button', { name: 'Join the group' }).click();
+	await expect(page.getByText('1 other')).toBeVisible();
+
+	await expect(friendPage).toHaveURL(/[?&]tab=expenses/);
+	await friendPage
+		.getByRole('button', { name: 'Members', exact: true })
+		.click();
+	await expect(
+		friendPage.getByRole('listitem').filter({ hasText: 'Alice' }),
+	).toBeVisible();
+	await expect(
+		friendPage.getByRole('listitem').filter({ hasText: 'Bob' }),
+	).toBeVisible();
+
+	await friendContext.close();
 });

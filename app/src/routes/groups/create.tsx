@@ -1,13 +1,19 @@
+import { Typography } from '@mui/material';
 import { createFileRoute } from '@tanstack/react-router';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import * as z from 'zod';
 
 import { GroupSharing } from '../../components/group/group-sharing';
+import { PeerSyncStatus } from '../../components/group/peer-sync-status';
 import { AuthenticatedLayout } from '../../components/layout/authenticated-layout';
 import { LinkButton } from '../../components/ui/links';
 import { useMuiForm } from '../../form/fields';
 import { StepNavigations, StepperView, useStepper } from '../../form/stepper';
-import { GROUP_STORE_PREFIX, setupGroupStore } from '../../stores/group';
+import {
+	GROUP_STORE_PREFIX,
+	type GroupStore,
+	setupGroupStore,
+} from '../../stores/group';
 import { idHelper } from '../../utils/id';
 
 export const Route = createFileRoute('/groups/create')({
@@ -24,6 +30,7 @@ function RouteComponent() {
 	]);
 
 	const id = useMemo(() => idHelper.generate(), []);
+	const [createdGroup, setCreatedGroup] = useState<GroupStore | null>(null);
 
 	const form = useMuiForm({
 		defaultValues: {
@@ -54,6 +61,7 @@ function RouteComponent() {
 				joinedAt,
 			});
 
+			setCreatedGroup(group);
 			setActiveStep(activeStep + 1);
 		},
 	});
@@ -82,14 +90,24 @@ function RouteComponent() {
 					</form>
 				) : (
 					<>
-						<p>
+						<p className="text-center">
 							<strong>Your group has been created!</strong>
 						</p>
-						<GroupSharing
-							id={id}
-							name={form.state.values.name}
-							label="Share this QR code or link with friends, now or later from the Members tab."
-						/>
+						<GroupSharing id={id} name={form.state.values.name}>
+							{createdGroup ? (
+								<PeerSyncStatus
+									group={createdGroup}
+									aloneLabel="Waiting for friends to join"
+								/>
+							) : null}
+						</GroupSharing>
+						<Typography
+							variant="caption"
+							color="textSecondary"
+							className="text-center"
+						>
+							You can also invite people later from the Members tab.
+						</Typography>
 						<StepNavigations>
 							<LinkButton to="/groups" replace>
 								Return home
@@ -98,6 +116,8 @@ function RouteComponent() {
 								variant="contained"
 								to="/groups/$groupId"
 								params={{ groupId: id }}
+								// A preloaded store would miss what syncs while this step is open
+								preload={false}
 								replace
 							>
 								Go to the group

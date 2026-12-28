@@ -213,13 +213,9 @@ export function MembersPanel({ user, userGroupInfo, group }: PanelProps) {
 				open={isGroupSharingOpened}
 				onClose={() => setIsGroupSharingOpened(false)}
 			>
-				<DialogTitle>Invite new members</DialogTitle>
+				<DialogTitle className="text-center">Invite new members</DialogTitle>
 				<DialogContent>
-					<GroupSharing
-						id={userGroupInfo.id}
-						name={userGroupInfo.name}
-						label="Share this QR code or link with friends."
-					/>
+					<GroupSharing id={userGroupInfo.id} name={userGroupInfo.name} />
 				</DialogContent>
 				<DialogActions>
 					<Button onClick={() => setIsGroupSharingOpened(false)} autoFocus>

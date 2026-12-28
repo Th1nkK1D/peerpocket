@@ -1,4 +1,5 @@
 import { createSyncStore } from './sync-store';
+import type { UserStore } from './user';
 
 export const GROUP_STORE_PREFIX = 'group';
 
@@ -35,3 +36,19 @@ const tablesSchema = {
 
 export const setupGroupStore = (storeId: string) =>
 	createSyncStore(storeId, valuesSchema, tablesSchema);
+
+export type GroupStore = Awaited<ReturnType<typeof setupGroupStore>>;
+
+export function ensureSelfMember(
+	group: GroupStore,
+	user: UserStore,
+	groupId: string,
+) {
+	const hashedId = user.getValue('hashedId') as string;
+	if (group.hasRow('members', hashedId)) return;
+
+	group.setRow('members', hashedId, {
+		name: user.getValue('name') as string,
+		joinedAt: user.getCell('groups', groupId, 'joinedAt'),
+	});
+}

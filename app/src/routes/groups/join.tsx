@@ -1,8 +1,9 @@
-import { HandshakeOutlined } from '@mui/icons-material';
+import { HandshakeOutlined, MailOutlined } from '@mui/icons-material';
 import { Avatar, Button, Typography } from '@mui/material';
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { useState } from 'react';
 
+import { FirstSync } from '../../components/group/first-sync';
 import { AuthenticatedLayout } from '../../components/layout/authenticated-layout';
 import { LinkButton } from '../../components/ui/links';
 import { GROUP_STORE_PREFIX, setupGroupStore } from '../../stores/group';
@@ -16,6 +17,8 @@ export const Route = createFileRoute('/groups/join')({
 		if (!invite) throw redirect({ to: '/groups', replace: true });
 		return { invite };
 	},
+	// The invite is in the hash, which doesn't trigger a reload by itself
+	shouldReload: true,
 	loader: async ({ context: { invite, ...context } }) => ({
 		...invite,
 		...context,
@@ -28,9 +31,9 @@ export const Route = createFileRoute('/groups/join')({
 function RouteComponent() {
 	const { id, name, user, group } = Route.useLoaderData();
 	const hashedId = user.getValue('hashedId') as string;
-	const [hasJoined, setHasJoined] = useState(
-		() => user.hasRow('groups', id) && group.hasRow('members', hashedId),
-	);
+	const [acceptedId, setAcceptedId] = useState<string | null>(null);
+	const hasJoined =
+		user.hasRow('groups', id) && group.hasRow('members', hashedId);
 
 	function joinGroup() {
 		const joinedAt = Date.now();
@@ -42,7 +45,15 @@ function RouteComponent() {
 			});
 		}
 
-		setHasJoined(true);
+		setAcceptedId(id);
+	}
+
+	if (acceptedId === id) {
+		return (
+			<AuthenticatedLayout title="PeerPocket">
+				<FirstSync user={user} group={group} groupId={id} groupName={name} />
+			</AuthenticatedLayout>
+		);
 	}
 
 	return (
@@ -51,7 +62,11 @@ function RouteComponent() {
 				<Avatar
 					className={`size-16 ${hasJoined ? 'bg-success' : 'bg-secondary'}`}
 				>
-					<HandshakeOutlined className="size-8" />
+					{hasJoined ? (
+						<HandshakeOutlined className="size-8" />
+					) : (
+						<MailOutlined className="size-8" />
+					)}
 				</Avatar>
 				<div className="text-center">
 					<Typography variant="subtitle1" color="textSecondary">
