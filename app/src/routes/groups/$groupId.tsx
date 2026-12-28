@@ -22,7 +22,7 @@ import { SummaryPanel } from '../../components/group/panels/summary-panel';
 import { AuthenticatedLayout } from '../../components/layout/authenticated-layout';
 import { ActionMenu } from '../../components/ui/action-menu';
 import { GROUP_STORE_PREFIX, setupGroupStore } from '../../stores/group';
-import { safeFileName } from '../../utils/format';
+import { formatRelativeDay, safeFileName } from '../../utils/format';
 import { buildTransactionsCsv, downloadCsv } from '../../utils/group-csv';
 import { idHelper } from '../../utils/id';
 
@@ -94,7 +94,8 @@ export const Route = createFileRoute('/groups/$groupId')({
 function RouteComponent() {
 	const { user, group, userGroupInfo } = Route.useLoaderData();
 	const { onlinePeerCount, isSyncing } = group.usePeerSync();
-	const otherDevices = `${onlinePeerCount - 1} other ${onlinePeerCount === 2 ? 'device' : 'devices'}`;
+	const lastUpdated = group.useLastUpdated();
+	const others = `${onlinePeerCount - 1} ${onlinePeerCount === 2 ? 'other' : 'others'}`;
 	const { groupId } = Route.useParams();
 	const { tab } = Route.useSearch();
 	const navigate = Route.useNavigate();
@@ -213,12 +214,12 @@ function RouteComponent() {
 			}
 		>
 			<Paper elevation={1} className="rounded-none">
-				<div className="flex flex-row items-center justify-center gap-2 px-3 pt-2 pb-1">
+				<div className="flex flex-row items-center gap-2 pt-1.5 pr-3 pb-1 pl-4">
 					{isSyncing && onlinePeerCount > 1 ? (
 						<CircularProgress size={8} className="text-success" />
 					) : (
 						<div
-							className={`size-2 rounded-full ${
+							className={`size-2 shrink-0 rounded-full ${
 								onlinePeerCount === 0
 									? 'bg-error'
 									: onlinePeerCount === 1
@@ -231,13 +232,25 @@ function RouteComponent() {
 					)}
 					<Typography variant="caption" color="textSecondary">
 						{onlinePeerCount === 0
-							? 'Offline, changes will sync when reconnected'
+							? 'Offline, will sync later'
 							: onlinePeerCount === 1
-								? 'No one else is online'
+								? 'Only you online'
 								: isSyncing
-									? `Syncing with ${otherDevices}`
-									: `${otherDevices} online`}
+									? `Syncing with ${others}`
+									: `${others} online`}
 					</Typography>
+					{lastUpdated ? (
+						<Typography
+							variant="caption"
+							color="textDisabled"
+							className="ml-auto whitespace-nowrap"
+						>
+							Updated {formatRelativeDay(lastUpdated)}
+							{dayjs(lastUpdated).isSame(dayjs(), 'year')
+								? dayjs(lastUpdated).format(' HH:mm')
+								: null}
+						</Typography>
+					) : null}
 				</div>
 			</Paper>
 

@@ -1,8 +1,16 @@
 import { decode, encode } from '@msgpack/msgpack';
 import { formatMessage, parsedMessage } from '@peerpocket/libs/message';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+	useCallback,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+	useSyncExternalStore,
+} from 'react';
 import { useWebSocket } from 'react-use-websocket/dist/lib/use-websocket.js';
 import SimplePeer from 'simple-peer';
+import { getHlcFunctions } from 'tinybase/common';
 import { createLocalPersister } from 'tinybase/persisters/persister-browser';
 import {
 	createCustomSynchronizer,
@@ -36,6 +44,22 @@ const STALE_HIDDEN_MS = 30_000;
 function isE2EAndRelayDisabled(): boolean {
 	const seed = import.meta.env.DEV && window.__PEERPOCKET_E2E__?.seed;
 	return !!seed && seed.enableRelay !== true;
+}
+
+const [, , , decodeHlc] = getHlcFunctions();
+
+type MergeableNode = readonly [content: unknown, hlc?: string, hash?: number];
+
+// HLCs sort lexicographically by time
+function latestHlc([content, hlc = '']: MergeableNode): string {
+	if (!content || typeof content !== 'object') return hlc;
+	return Object.values(content as Record<string, MergeableNode>).reduce(
+		(latest, child) => {
+			const childHlc = latestHlc(child);
+			return childHlc > latest ? childHlc : latest;
+		},
+		hlc,
+	);
 }
 
 export async function createSyncStore<
@@ -85,6 +109,26 @@ export async function createSyncStore<
 					})),
 				),
 			[table, method],
+		);
+	}
+
+	function subscribeToChanges(onChange: () => void) {
+		const listenerId = store.addDidFinishTransactionListener(onChange);
+		return () => {
+			store.delListener(listenerId);
+		};
+	}
+
+	function getLastUpdated() {
+		const hlc = latestHlc([store.getMergeableContent()]);
+		return hlc ? decodeHlc(hlc)[0] : undefined;
+	}
+
+	function useLastUpdated() {
+		return useSyncExternalStore(
+			subscribeToChanges,
+			getLastUpdated,
+			getLastUpdated,
 		);
 	}
 
@@ -447,6 +491,7 @@ export async function createSyncStore<
 		...store,
 		useTableRows,
 		useValues: () => useValues(store),
+		useLastUpdated,
 		usePeerSync,
 	};
 }

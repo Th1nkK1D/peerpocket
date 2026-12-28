@@ -29,6 +29,7 @@ export function SummaryPanel({ user, group, userGroupInfo }: PanelProps) {
 	const expenses = group.useTableRows('expenses');
 	const splits = group.useTableRows('splits');
 	const members = group.useTableRows('members', sortByName);
+	const lastUpdated = group.useLastUpdated();
 	const [selection, setSelection] = useState(currentUser.hashedId);
 	const selectedMember = members.find((member) => member.id === selection);
 
@@ -149,6 +150,11 @@ export function SummaryPanel({ user, group, userGroupInfo }: PanelProps) {
 								{ratesNote ? (
 									<Typography variant="body2" color="textSecondary">
 										{ratesNote}
+									</Typography>
+								) : null}
+								{lastUpdated ? (
+									<Typography variant="body2" color="textDisabled">
+										Updated {dayjs(lastUpdated).format('D MMM YYYY HH:mm')}
 									</Typography>
 								) : null}
 							</div>

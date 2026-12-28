@@ -418,6 +418,7 @@ test('downloads the summary as an image that reads the same for anyone', async (
 
 	const content = page.getByTestId('summary-image');
 	await expect(content).toContainText("Alice's expense");
+	await expect(content).toContainText(/Updated \d{1,2} \w+ \d{4} \d{2}:\d{2}/);
 	await expect(content).toContainText('Who needs to pay Alice');
 	await expect(content).not.toContainText('(you)');
 	await expect(content.locator('button')).toHaveCount(0);
