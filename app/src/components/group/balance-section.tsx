@@ -27,6 +27,7 @@ interface BalanceSectionProps {
 	currentUserId?: string;
 	isStatic?: boolean;
 	showDetails?: boolean;
+	hideTotal?: boolean;
 }
 
 export function BalanceSection({
@@ -35,6 +36,7 @@ export function BalanceSection({
 	currentUserId,
 	isStatic = false,
 	showDetails = false,
+	hideTotal = false,
 }: BalanceSectionProps) {
 	const id = useId();
 	const [openKeys, setOpenKeys] = useState<string[]>([]);
@@ -158,14 +160,7 @@ export function BalanceSection({
 					</Accordion>
 				);
 			})}
-			{items.length ? (
-				<div className="flex justify-between gap-2 p-3 text-secondary italic">
-					<div>Total</div>
-					<div className="text-right">
-						<AmountLines amounts={totalAmounts(items)} />
-					</div>
-				</div>
-			) : (
+			{!items.length ? (
 				<Typography
 					variant="body2"
 					color="textSecondary"
@@ -173,6 +168,13 @@ export function BalanceSection({
 				>
 					No one
 				</Typography>
+			) : hideTotal ? null : (
+				<div className="flex justify-between gap-2 p-3 text-text-secondary italic">
+					<div>Total</div>
+					<div className="text-right">
+						<AmountLines amounts={totalAmounts(items)} />
+					</div>
+				</div>
 			)}
 		</div>
 	);

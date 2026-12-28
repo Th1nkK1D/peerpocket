@@ -28,7 +28,7 @@ export function StackHorizontalBarChart({
 							{formatLabel(category)}
 						</Typography>
 						{groupOnly ? (
-							<Typography color="textSecondary">
+							<Typography className="text-secondary">
 								{formatValue(groupTotal)}
 							</Typography>
 						) : (
@@ -46,7 +46,9 @@ export function StackHorizontalBarChart({
 					>
 						<div
 							className="rounded-r-sm bg-secondary"
-							style={{ width: `${(myTotal * 100) / groupTotal}%` }}
+							style={{
+								width: groupOnly ? '100%' : `${(myTotal * 100) / groupTotal}%`,
+							}}
 						></div>
 					</div>
 				</div>

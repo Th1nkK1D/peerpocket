@@ -83,7 +83,7 @@ export function SummarySections({
 						/>
 					) : null}
 					<TotalExpenseCard
-						className="opacity-70"
+						className={selectedMember ? 'opacity-70' : 'text-secondary'}
 						label="Group expense"
 						totals={totals('groupTotal')}
 					/>
@@ -148,6 +148,7 @@ export function SummarySections({
 				) : (
 					<BalanceSection
 						label="Who needs to pay whom"
+						hideTotal
 						currentUserId={currentUserId}
 						items={listGroupDebts(transactions, members, target)}
 						isStatic={isStatic}

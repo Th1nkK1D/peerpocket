@@ -47,6 +47,7 @@ test('shows group totals and who needs to pay whom for everyone', async ({
 		/^Aaron\s*needs to pay\s*Alice \(you\)15\.00$/,
 		/^Chloe\s*needs to pay\s*Alice \(you\)30\.00$/,
 	]);
+	await expect(page.getByText('Total', { exact: true })).toHaveCount(0);
 });
 
 test('shows expense totals, category bars, and outstanding balances', async ({
