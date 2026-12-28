@@ -379,7 +379,7 @@ export function CalculatorDialog({
 						<Typography
 							component="div"
 							variant="body1"
-							color="text.secondary"
+							color="textSecondary"
 							className="w-max min-w-full pr-1 text-right"
 						>
 							{secondaryDisplay || <span>&nbsp;</span>}

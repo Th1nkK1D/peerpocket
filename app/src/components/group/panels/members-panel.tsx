@@ -252,7 +252,10 @@ export function MembersPanel({ user, userGroupInfo, group }: PanelProps) {
 					/>
 				</DialogContent>
 				<DialogActions>
-					<Button onClick={() => setIsAddPlaceholderOpened(false)}>
+					<Button
+						color="inherit"
+						onClick={() => setIsAddPlaceholderOpened(false)}
+					>
 						Cancel
 					</Button>
 					<Button

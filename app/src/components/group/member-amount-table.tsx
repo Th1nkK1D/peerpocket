@@ -41,14 +41,19 @@ export function MemberAmountTable({
 								isYou={currentUserKey === item.key}
 							/>
 						</TableCellDensed>
-						<TableCellDensed align="right">
+						<TableCellDensed
+							align="right"
+							className={currentUserKey === item.key ? 'text-secondary' : ''}
+						>
 							<AmountLines amounts={item.amounts} />
 						</TableCellDensed>
 					</TableRow>
 				))}
 				<TableRow className="italic [&>td]:border-0">
-					<TableCellDensed className="text-secondary">Total</TableCellDensed>
-					<TableCellDensed align="right" className="text-secondary">
+					<TableCellDensed className="text-text-secondary">
+						Total
+					</TableCellDensed>
+					<TableCellDensed align="right" className="text-text-secondary">
 						<AmountLines amounts={totalAmounts(items)} />
 					</TableCellDensed>
 				</TableRow>

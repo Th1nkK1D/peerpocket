@@ -84,7 +84,7 @@ function RouteComponent() {
 
 	return (
 		<div className="flex h-full min-h-dvh flex-col">
-			<div className="flex justify-between p-1.5 text-gray-500 dark:text-gray-600">
+			<div className="flex justify-between p-1.5 text-text-secondary">
 				<IconButton aria-label="Home" href="/" color="inherit">
 					<ChevronLeft />
 				</IconButton>
