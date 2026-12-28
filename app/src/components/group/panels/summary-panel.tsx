@@ -76,6 +76,27 @@ export function SummaryPanel({ user, group, userGroupInfo }: PanelProps) {
 	};
 	const summaryFor = selectedMember?.name ?? 'everyone';
 	const ratesNote = staticRatesNote(conversion.rates);
+	const memberSelect = (
+		<TextField
+			select
+			label="Summary for"
+			value={selectedMember?.id ?? EVERYONE}
+			onChange={(event) => setSelection(event.target.value)}
+			fullWidth
+			size="small"
+			className="mt-1"
+		>
+			<MenuItem value={EVERYONE}>Everyone</MenuItem>
+			{members.map((member) => (
+				<MenuItem key={member.id} value={member.id}>
+					<MemberName
+						name={member.name}
+						isYou={member.id === currentUser.hashedId}
+					/>
+				</MenuItem>
+			))}
+		</TextField>
+	);
 
 	return (
 		<>
@@ -85,25 +106,7 @@ export function SummaryPanel({ user, group, userGroupInfo }: PanelProps) {
 					currentUserId={currentUser.hashedId}
 					onGroupByChange={setGroupBy}
 				>
-					<TextField
-						select
-						label="Summary for"
-						value={selectedMember?.id ?? EVERYONE}
-						onChange={(event) => setSelection(event.target.value)}
-						fullWidth
-						size="small"
-						className="mt-1"
-					>
-						<MenuItem value={EVERYONE}>Everyone</MenuItem>
-						{members.map((member) => (
-							<MenuItem key={member.id} value={member.id}>
-								<MemberName
-									name={member.name}
-									isYou={member.id === currentUser.hashedId}
-								/>
-							</MenuItem>
-						))}
-					</TextField>
+					{memberSelect}
 
 					<CurrencySelect conversion={conversion} />
 				</SummarySections>
@@ -125,9 +128,10 @@ export function SummaryPanel({ user, group, userGroupInfo }: PanelProps) {
 				<SummaryImageDialog
 					key={conversion.rates.status}
 					fileName={`${safeFileName(userGroupInfo.name)}-summary-${dayjs().format('YYYYMMDD')}.png`}
-					title={`Share summary for ${summaryFor}`}
 					alt={`${userGroupInfo.name}: Summary for ${summaryFor}`}
 					onClose={() => setIsImageOpen(false)}
+					controls={memberSelect}
+					contentKey={selectedMember?.id ?? EVERYONE}
 				>
 					{(showDetails) => (
 						<SummarySections {...sections} showDetails={showDetails}>

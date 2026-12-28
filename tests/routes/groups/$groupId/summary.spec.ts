@@ -411,7 +411,7 @@ test('downloads the summary as an image that reads the same for anyone', async (
 	);
 
 	await page.getByRole('button', { name: 'Share as image' }).click();
-	const dialog = page.getByRole('dialog', { name: 'Share summary for Alice' });
+	const dialog = page.getByRole('dialog', { name: 'Share summary image' });
 	await expect(
 		dialog.getByRole('img', { name: 'Trip: Summary for Alice' }),
 	).toBeVisible();
@@ -429,6 +429,30 @@ test('downloads the summary as an image that reads the same for anyone', async (
 	expect(download.suggestedFilename()).toMatch(/^Trip-summary-\d{8}\.png$/);
 });
 
+test('switches who the image summarizes from the share dialog', async ({
+	page,
+}) => {
+	await gotoSeededRoute(
+		page,
+		`/groups/${tripGroup.id}?tab=summary`,
+		buildFullGroupSeed(),
+	);
+
+	await page.getByRole('button', { name: 'Share as image' }).click();
+	const image = page.getByRole('img', { name: 'Trip: Summary for Alice' });
+	await expect(image).toBeVisible();
+	const aliceSrc = await image.getAttribute('src');
+
+	await selectMember(page, 'Bob');
+
+	const bobImage = page.getByRole('img', { name: 'Trip: Summary for Bob' });
+	await expect(bobImage).not.toHaveAttribute('src', aliceSrc!);
+	await expect(page.getByTestId('summary-image')).toContainText(
+		"Bob's expense",
+	);
+	await expect(page.getByRole('link', { name: 'Download' })).toBeEnabled();
+});
+
 test('includes the expenses behind each balance in the image on request', async ({
 	page,
 }) => {
@@ -439,7 +463,7 @@ test('includes the expenses behind each balance in the image on request', async 
 	);
 
 	await page.getByRole('button', { name: 'Share as image' }).click();
-	const dialog = page.getByRole('dialog', { name: 'Share summary' });
+	const dialog = page.getByRole('dialog', { name: 'Share summary image' });
 	const image = dialog.getByRole('img', { name: 'Trip: Summary for Alice' });
 	const imageHeight = () =>
 		image.evaluate((img: HTMLImageElement) => img.naturalHeight);
@@ -510,7 +534,7 @@ test.describe('in an iOS home screen app', () => {
 		);
 
 		await page.getByRole('button', { name: 'Share as image' }).click();
-		const dialog = page.getByRole('dialog', { name: 'Share summary' });
+		const dialog = page.getByRole('dialog', { name: 'Share summary image' });
 		await dialog.getByRole('button', { name: 'Share' }).click();
 
 		await expect(page).toHaveTitle('image/png true');

@@ -17,18 +17,21 @@ import { SITE_URL } from '../../constants/site';
 import { isIos, isStandalone } from '../../utils/platform';
 
 interface SummaryImageDialogProps {
-	title: string;
 	fileName: string;
 	alt: string;
 	onClose: () => void;
+	controls: ReactNode;
+	/** Changes whenever `controls` change what `children` renders */
+	contentKey: string;
 	children: (showDetails: boolean) => ReactNode;
 }
 
 export function SummaryImageDialog({
-	title,
 	fileName,
 	alt,
 	onClose,
+	controls,
+	contentKey,
 	children,
 }: SummaryImageDialogProps) {
 	const contentRef = useRef<HTMLDivElement>(null);
@@ -36,21 +39,23 @@ export function SummaryImageDialog({
 	const [image, setImage] = useState<{
 		file: File;
 		url: string;
-		showDetails: boolean;
+		renderKey: string;
 	} | null>(null);
 	const [error, setError] = useState<string | null>(null);
+	const renderKey = `${contentKey}:${showDetails}`;
 
 	// Rendered before the user taps Share: Safari blocks sharing after slow work
 	useEffect(() => {
 		if (!contentRef.current) return;
 		let cancelled = false;
 		let url: string | undefined;
+		setError(null);
 
 		renderPng(contentRef.current, fileName).then(
 			(file) => {
 				if (cancelled) return;
 				url = URL.createObjectURL(file);
-				setImage({ file, url, showDetails });
+				setImage({ file, url, renderKey });
 			},
 			() => !cancelled && setError("Couldn't create the image. Try again."),
 		);
@@ -59,9 +64,9 @@ export function SummaryImageDialog({
 			cancelled = true;
 			if (url) URL.revokeObjectURL(url);
 		};
-	}, [fileName, showDetails]);
+	}, [fileName, renderKey]);
 
-	const isOutdated = image?.showDetails !== showDetails;
+	const isOutdated = image?.renderKey !== renderKey;
 	const canShare = !!image && !!navigator.canShare?.({ files: [image.file] });
 	// Downloads are unreliable in iOS home screen apps, whose share sheet can save images
 	const canDownload = !!image && !(canShare && isIos() && isStandalone());
@@ -108,9 +113,22 @@ export function SummaryImageDialog({
 			</div>
 
 			<Dialog open onClose={onClose} fullWidth maxWidth="xs">
-				<DialogTitle className="break-words">{title}</DialogTitle>
-				<DialogContent className="flex flex-col gap-3">
+				<DialogTitle>Share summary image</DialogTitle>
+				<DialogContent className="flex flex-col gap-2 !pt-2">
 					{error ? <Alert severity="error">{error}</Alert> : null}
+					{controls}
+					<FormControlLabel
+						className="mx-0 justify-between"
+						labelPlacement="start"
+						label="Include expense details"
+						control={
+							<Switch
+								edge="end"
+								checked={showDetails}
+								onChange={(event) => setShowDetails(event.target.checked)}
+							/>
+						}
+					/>
 					{image ? (
 						<img
 							src={image.url}
@@ -123,21 +141,6 @@ export function SummaryImageDialog({
 							className="mx-auto my-10"
 						/>
 					)}
-					<FormControlLabel
-						className="mx-0 justify-between"
-						labelPlacement="start"
-						label="Include expense details"
-						control={
-							<Switch
-								edge="end"
-								checked={showDetails}
-								onChange={(event) => {
-									setShowDetails(event.target.checked);
-									setError(null);
-								}}
-							/>
-						}
-					/>
 				</DialogContent>
 				<DialogActions>
 					<Button color="inherit" onClick={onClose}>
