@@ -62,10 +62,39 @@ function latestHlc([content, hlc = '']: MergeableNode): string {
 	);
 }
 
-export async function createSyncStore<
+const openStores = new Map<string, Promise<any>>();
+
+/**
+ * Opens a store, or returns the one already open. Every save writes the whole
+ * store, so a second copy in the same tab would overwrite the first one's changes.
+ */
+export function createSyncStore<
 	VS extends ValuesSchema,
 	TS extends TablesSchema,
->(id: string, valuesSchema: VS, tablesSchema: TS) {
+>(
+	id: string,
+	valuesSchema: VS,
+	tablesSchema: TS,
+): ReturnType<typeof openSyncStore<VS, TS>> {
+	const store =
+		openStores.get(id) ?? openSyncStore(id, valuesSchema, tablesSchema);
+	openStores.set(id, store);
+	return store;
+}
+
+/** Must run whenever localStorage is changed directly, or the open stores write their old data back */
+export function closeStores(ids: Iterable<string> = [...openStores.keys()]) {
+	for (const id of ids) {
+		openStores.get(id)?.then((store) => store.stopPersisting());
+		openStores.delete(id);
+	}
+}
+
+async function openSyncStore<VS extends ValuesSchema, TS extends TablesSchema>(
+	id: string,
+	valuesSchema: VS,
+	tablesSchema: TS,
+) {
 	type TableName = Exclude<keyof TS & string, number>;
 	type RowValue<N extends TableName> = Row<TS, N, false>;
 
@@ -207,6 +236,7 @@ export async function createSyncStore<
 					conn.peer.destroy();
 				}
 				peerConnections.current.clear();
+				synchronizer.current?.destroy();
 			},
 			[],
 		);
@@ -493,5 +523,6 @@ export async function createSyncStore<
 		useValues: () => useValues(store),
 		useLastUpdated,
 		usePeerSync,
+		stopPersisting: () => persistence.destroy(),
 	};
 }

@@ -116,8 +116,6 @@ function RouteComponent() {
 								variant="contained"
 								to="/groups/$groupId"
 								params={{ groupId: id }}
-								// A preloaded store would miss what syncs while this step is open
-								preload={false}
 								replace
 							>
 								Go to the group

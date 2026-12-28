@@ -31,6 +31,7 @@ import { ActionMenu } from '../../components/ui/action-menu';
 import { EmptyState } from '../../components/ui/empty-state';
 import { FabsContainer } from '../../components/ui/fabs-container';
 import { GROUP_STORE_PREFIX } from '../../stores/group';
+import { closeStores } from '../../stores/sync-store';
 import { idHelper } from '../../utils/id';
 
 export const Route = createFileRoute('/groups/')({
@@ -56,10 +57,13 @@ function RouteComponent() {
 	function removeGroup() {
 		if (!selectedGroup) return;
 
-		user.delRow('groups', selectedGroup.id);
-		localStorage.removeItem(
-			idHelper.createStoreId(GROUP_STORE_PREFIX, selectedGroup.id),
+		const storeId = idHelper.createStoreId(
+			GROUP_STORE_PREFIX,
+			selectedGroup.id,
 		);
+		user.delRow('groups', selectedGroup.id);
+		closeStores([storeId]);
+		localStorage.removeItem(storeId);
 		setSelectedGroup(null);
 	}
 

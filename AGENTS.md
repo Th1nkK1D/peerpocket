@@ -16,6 +16,7 @@ The project is monorepo managed by bun
 - Always use tab for indent
 - Always name new file using kebab-case
 - Do not edit routeTree.gen.ts directly, it is auto generated
+- Before changing or clearing a user or group store in `localStorage` directly, call `closeStores` from `app/src/stores/sync-store.ts`, otherwise the open store writes its old data back
 - After finishing any task, run the following commands in the project root
   - Check type with `bun run check`, all errors and warnings must be fixed
   - Lint with `bun run lint`, all errors and warnings must be fixed

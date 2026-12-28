@@ -26,6 +26,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useId, useState } from 'react';
 
 import { useInstallPrompt } from '../../hooks/install-prompt';
+import { closeStores } from '../../stores/sync-store';
 import type { UserStore } from '../../stores/user';
 
 interface Props {
@@ -54,6 +55,7 @@ export function AccountMenu({ userStore }: Props) {
 
 	function confirmLogout() {
 		setLogoutDialogOpen(false);
+		closeStores();
 		localStorage.clear();
 		navigate({ to: '/get-started', replace: true });
 	}

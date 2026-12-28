@@ -553,3 +553,55 @@ test('full round-trip: claim, export, import on fresh device keeps claims and re
 
 	await freshContext.close();
 });
+
+test('importing after logging out replaces the data opened before', async ({
+	page,
+}) => {
+	const seed = buildFullGroupSeed();
+	await gotoSeededRoute(page, '/groups', seed);
+	await page.getByRole('heading', { name: tripGroup.name }).click();
+	await expect(page.getByText('Dinner')).toBeVisible();
+	await page.goBack();
+
+	await page.getByRole('button', { name: 'Menu' }).click();
+	await page.getByText('Log out').click();
+	await page.getByRole('button', { name: 'Log out' }).click();
+	await expect(page).toHaveURL(/\/get-started$/);
+
+	await page.setInputFiles('input[type="file"]', {
+		name: 'backup.json',
+		mimeType: 'application/json',
+		buffer: Buffer.from(
+			JSON.stringify({
+				exportedAt: new Date(now).toISOString(),
+				user: { ...baseUser, name: 'Alicia' },
+				groups: { [tripGroup.id]: { name: 'Old Trip', joinedAt: now } },
+				groupStores: {
+					[tripGroup.id]: {
+						members: { [baseUser.hashedId]: { name: 'Alicia', joinedAt: now } },
+						expenses: {
+							'expense-backup': {
+								amount: 10,
+								currency: '',
+								category: 'Food',
+								notes: 'Backup lunch',
+								paidOn: now,
+								paidByMemberId: baseUser.hashedId,
+								createdAt: now,
+							},
+						},
+						splits: {},
+					},
+				},
+			}),
+		),
+	});
+	await page
+		.getByRole('dialog')
+		.getByRole('button', { name: 'Import' })
+		.click();
+
+	await page.getByRole('heading', { name: 'Old Trip' }).click();
+	await expect(page.getByText('Backup lunch')).toBeVisible();
+	await expect(page.getByText('Dinner')).toBeHidden();
+});

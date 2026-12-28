@@ -3,7 +3,9 @@ import { expect, test } from '@playwright/test';
 import {
 	buildFullGroupSeed,
 	createUserFromLanding,
+	expectOnExpenses,
 	gotoSeededRoute,
+	mockScan,
 	offerInstallPrompt,
 	openSpeedDialAction,
 	tripGroup,
@@ -60,6 +62,35 @@ test('removes groups from the list', async ({ page }) => {
 	await page.getByRole('button', { name: 'Remove' }).click();
 
 	await expect(page.getByText('No active group yet')).toBeVisible();
+});
+
+test('starts empty when rejoining a removed group', async ({ page }) => {
+	await mockScan(page, {});
+	await gotoSeededRoute(page, '/groups', buildFullGroupSeed());
+
+	await page.getByRole('heading', { name: tripGroup.name }).click();
+	await expect(page.getByText('Dinner')).toBeVisible();
+	await page.goBack();
+	await page.getByRole('button', { name: 'Group options' }).click();
+	await page.getByRole('menuitem', { name: 'Remove' }).click();
+	await page.getByRole('button', { name: 'Remove' }).click();
+	await expect(page.getByText('No active group yet')).toBeVisible();
+
+	await openSpeedDialAction(page, 'Join');
+	await page.evaluate(
+		({ id, name }) =>
+			navigator.clipboard.writeText(
+				`${window.location.origin}/groups/join#id=${id}&name=${name}`,
+			),
+		tripGroup,
+	);
+	await page.getByRole('button', { name: 'Paste invite link' }).click();
+	await page.getByRole('button', { name: 'Join the group' }).click();
+	await expect(page.getByText("You're offline")).toBeVisible();
+	await page.getByRole('button', { name: 'Skip for now' }).click();
+
+	await expectOnExpenses(page);
+	await expect(page.getByText('No expenses yet')).toBeVisible();
 });
 
 test('archives a group', async ({ page }) => {

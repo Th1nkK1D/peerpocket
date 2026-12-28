@@ -2,10 +2,13 @@ import { expect, test } from '@playwright/test';
 
 import {
 	baseUser,
+	bob,
 	buildFullGroupSeed,
 	expectOnExpenses,
 	fillSampleExpense,
 	gotoSeededRoute,
+	injectOfflineExpense,
+	now,
 	readGroupStoreTables,
 	splitEqually,
 	tripGroup,
@@ -232,4 +235,66 @@ test('edits an existing expense', async ({ page }) => {
 
 	await expectOnExpenses(page);
 	await expect(page.getByText('Team dinner')).toBeVisible();
+});
+
+test('keeps an expense synced while hovering the add button', async ({
+	browser,
+}) => {
+	const group = {
+		...tripGroup,
+		id: 'group-hover-sync',
+		members: [
+			{ id: baseUser.hashedId, name: baseUser.name, joinedAt: now },
+			{ id: bob.id, name: bob.name, joinedAt: now },
+		],
+	};
+	const context = await browser.newContext();
+	const page = await context.newPage();
+	const friendContext = await browser.newContext();
+	const friendPage = await friendContext.newPage();
+	await gotoSeededRoute(page, `/groups/${group.id}`, {
+		enableRelay: true,
+		user: baseUser,
+		groups: [group],
+	});
+	await gotoSeededRoute(friendPage, `/groups/${group.id}`, {
+		enableRelay: true,
+		user: { ...bob, hashedId: bob.id },
+		groups: [group],
+	});
+	await expect(page.getByText('1 other online')).toBeVisible();
+
+	const addButton = page.getByRole('link', { name: 'Add new expense' });
+	await addButton.hover();
+	await injectOfflineExpense(
+		friendPage,
+		group.id,
+		{
+			id: 'expense-snack',
+			amount: 20,
+			category: 'Food',
+			notes: 'Snack',
+			paidOn: now,
+			paidByMemberId: bob.id,
+		},
+		{
+			id: 'split-snack',
+			expenseId: 'expense-snack',
+			memberId: bob.id,
+			amount: 20,
+		},
+	);
+	await expect(page.getByText('Snack')).toBeVisible();
+	await friendContext.close();
+
+	await addButton.click();
+	await fillSampleExpense(page, { notes: 'Lunch' });
+	await splitEqually(page);
+	await page.getByRole('button', { name: 'Add' }).click();
+
+	await expectOnExpenses(page, group.id);
+	await expect(page.getByText('Lunch')).toBeVisible();
+	await expect(page.getByText('Snack')).toBeVisible();
+
+	await context.close();
 });

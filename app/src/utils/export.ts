@@ -2,6 +2,7 @@ import { createMergeableStore } from 'tinybase/with-schemas';
 import * as z from 'zod';
 
 import { GROUP_STORE_PREFIX } from '../stores/group';
+import { closeStores } from '../stores/sync-store';
 import { USER_STORE_PREFIX } from '../stores/user';
 
 const groupRowSchema = z.object({
@@ -121,6 +122,8 @@ export function downloadJson(data: ExportData, fileName: string): void {
 export function performImport(data: ExportData, isFull: boolean): string {
 	const userStoreId = `${USER_STORE_PREFIX}-${data.user.id}`;
 	const exportedAt = Date.parse(data.exportedAt);
+
+	closeStores();
 
 	if (isFull) {
 		clearAllStores();
